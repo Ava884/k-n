@@ -1,0 +1,32 @@
+{
+  "source": "飞书多维表格「提交表」的字段选项，由 Sync from Feishu 自动生成。derivatives / platforms 请在飞书里改；只有 platform_hosts（平台 → 链接域名）可以在这里手动加，重新生成时会保留",
+  "derivatives": [
+    "漫画",
+    "有声书",
+    "韩版电子书",
+    "韩版实体书",
+    "台版电子书",
+    "台版实体书",
+    "电视剧",
+    "其他(填写备注)"
+  ],
+  "platforms": [
+    "KakaoPage",
+    "RidiBooks",
+    "NaverSerise"
+  ],
+  "platform_hosts": {
+    "KakaoPage": [
+      "page.kakao.com",
+      "link-page.kakao.com"
+    ],
+    "RidiBooks": [
+      "ridibooks.com",
+      "link.ridi.com"
+    ],
+    "NaverSeries": [
+      "series.naver.com"
+    ]
+  },
+  "updated_at": "2026-12-27T15:34:45.611Z"
+}
