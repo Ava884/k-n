@@ -44,11 +44,16 @@ jobs:
         run: python3 -m pip install --quiet curl_cffi
 
       - name: 抓取 + 粗筛 + 生成审核页
+        # 手填的 count / offset 先放进环境变量再取用，不要直接拼进 shell 命令（防脚本注入）
+        env:
+          COUNT: ${{ inputs.count }}
+          PERIOD: ${{ inputs.period }}
+          OFFSET: ${{ inputs.offset }}
         run: |
           python3 screen/screen.py \
-            --count "${{ inputs.count }}" \
-            --period "${{ inputs.period }}" \
-            --offset "${{ inputs.offset }}" \
+            --count "$COUNT" \
+            --period "$PERIOD" \
+            --offset "$OFFSET" \
             --books books.json \
             --seen screen/seen_ids.json \
             --out review.html
