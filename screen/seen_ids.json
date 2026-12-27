@@ -30,6 +30,664 @@
 "2107106943",
 "425698588",
 "3586131020",
-"2057137755"
-]
+"2057137755",
+"2065146504",
+"777197383",
+"425717398",
+"2107169625",
+"425720013",
+"2065163733",
+"425719394",
+"3092055406",
+"6080000001",
+"1534080110",
+"425714378",
+"2036110707",
+"3228131604",
+"425500328",
+"425718993",
+"425717191",
+"5958046655",
+"425711727",
+"425674766",
+"425718389",
+"425686592",
+"2057341906",
+"2065096022",
+"3076067193",
+"2057290382",
+"2655003024",
+"6252000001",
+"1534173235",
+"2065136179",
+"2065157680"
+],
+"archive": {
+"ridi:2065146504": {
+"platform": "ridi",
+"id": "2065146504",
+"title_ko": "무한 회귀자인데 썰 푼다",
+"authors": [
+"신노아"
+],
+"url": "https://ridibooks.com/books/2065146504",
+"completed": true,
+"episodes": 485,
+"publish_date": "2024-04-30",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.798,
+"count": 119
+}
+},
+"ridi:777197383": {
+"platform": "ridi",
+"id": "777197383",
+"title_ko": "적룡무제",
+"authors": [
+"천봉"
+],
+"url": "https://ridibooks.com/books/777197383",
+"completed": true,
+"episodes": 836,
+"publish_date": "2024-09-01",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.864,
+"count": 81
+}
+},
+"ridi:425717398": {
+"platform": "ridi",
+"id": "425717398",
+"title_ko": "환생한 천재 과학자가 미래 기술을 독점함",
+"authors": [
+"한여울"
+],
+"url": "https://ridibooks.com/books/425717398",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.5,
+"count": 2
+}
+},
+"ridi:2107169625": {
+"platform": "ridi",
+"id": "2107169625",
+"title_ko": "전생자 생활백서",
+"authors": [
+"넉울히"
+],
+"url": "https://ridibooks.com/books/2107169625",
+"completed": true,
+"episodes": 686,
+"publish_date": "2026-12-02",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.841,
+"count": 82
+}
+},
+"ridi:425720013": {
+"platform": "ridi",
+"id": "425720013",
+"title_ko": "재활만 했는데 드래곤의 힘을 얻었다",
+"authors": [
+"글포터"
+],
+"url": "https://ridibooks.com/books/425720013",
+"completed": true,
+"episodes": 201,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": null
+},
+"ridi:2065163733": {
+"platform": "ridi",
+"id": "2065163733",
+"title_ko": "복수하는 김에 아이돌 탑 먹겠습니다",
+"authors": [
+"픡싁"
+],
+"url": "https://ridibooks.com/books/2065163733",
+"completed": true,
+"episodes": 470,
+"publish_date": "2023-05-18",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.76,
+"count": 175
+}
+},
+"ridi:425719394": {
+"platform": "ridi",
+"id": "425719394",
+"title_ko": "태풍의 눈을 각성했다",
+"authors": [
+"얼음커피"
+],
+"url": "https://ridibooks.com/books/425719394",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 2.0,
+"count": 1
+}
+},
+"ridi:3092055406": {
+"platform": "ridi",
+"id": "3092055406",
+"title_ko": "출근 중 사건 발생 보고서",
+"authors": [
+"감자케챱"
+],
+"url": "https://ridibooks.com/books/3092055406",
+"completed": true,
+"episodes": 209,
+"publish_date": "2026-09-18",
+"date": "2026-12-27",
+"verdict": "优先收",
+"rating": {
+"avg": 4.455,
+"count": 22
+}
+},
+"ridi:6080000001": {
+"platform": "ridi",
+"id": "6080000001",
+"title_ko": "마침내, 특이점이 온 배우님",
+"authors": [
+"바서서"
+],
+"url": "https://ridibooks.com/books/6080000001",
+"completed": true,
+"episodes": 301,
+"publish_date": "2025-12-01",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.88,
+"count": 2114
+}
+},
+"ridi:1534080110": {
+"platform": "ridi",
+"id": "1534080110",
+"title_ko": "성스러운 아이돌",
+"authors": [
+"신화진"
+],
+"url": "https://ridibooks.com/books/1534080110",
+"completed": true,
+"episodes": 907,
+"publish_date": "2019-10-14",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.79,
+"count": 1419
+}
+},
+"ridi:425714378": {
+"platform": "ridi",
+"id": "425714378",
+"title_ko": "아포칼립스의 재능 포식자",
+"authors": [
+"말린무지"
+],
+"url": "https://ridibooks.com/books/425714378",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-12-09",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 3.9,
+"count": 10
+}
+},
+"ridi:2036110707": {
+"platform": "ridi",
+"id": "2036110707",
+"title_ko": "비트코인 10,000개로 시작하는 슬기로운 은퇴생활",
+"authors": [
+"탄뽀"
+],
+"url": "https://ridibooks.com/books/2036110707",
+"completed": true,
+"episodes": 300,
+"publish_date": "2026-02-10",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": null
+},
+"ridi:3228131604": {
+"platform": "ridi",
+"id": "3228131604",
+"title_ko": "환생했더니 인생은 쉬운데 동생이 문제다",
+"authors": [
+"무성(無聲)"
+],
+"url": "https://ridibooks.com/books/3228131604",
+"completed": true,
+"episodes": 250,
+"publish_date": "2026-12-21",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 3.0,
+"count": 1
+}
+},
+"ridi:425500328": {
+"platform": "ridi",
+"id": "425500328",
+"title_ko": "달동네 천재 작가",
+"authors": [
+"웨이트"
+],
+"url": "https://ridibooks.com/books/425500328",
+"completed": true,
+"episodes": 450,
+"publish_date": "2025-01-09",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.744,
+"count": 270
+}
+},
+"ridi:425718993": {
+"platform": "ridi",
+"id": "425718993",
+"title_ko": "회귀 후 다니던 회사를 사버림",
+"authors": [
+"차온결"
+],
+"url": "https://ridibooks.com/books/425718993",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.0,
+"count": 2
+}
+},
+"ridi:425717191": {
+"platform": "ridi",
+"id": "425717191",
+"title_ko": "무한 각성 헌터가 되었다",
+"authors": [
+"곰대리"
+],
+"url": "https://ridibooks.com/books/425717191",
+"completed": true,
+"episodes": 204,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 3.667,
+"count": 3
+}
+},
+"ridi:5958046655": {
+"platform": "ridi",
+"id": "5958046655",
+"title_ko": "삼류문파 대사형",
+"authors": [
+"장담"
+],
+"url": "https://ridibooks.com/books/5958046655",
+"completed": true,
+"episodes": 545,
+"publish_date": "2026-12-02",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.789,
+"count": 90
+}
+},
+"ridi:425711727": {
+"platform": "ridi",
+"id": "425711727",
+"title_ko": "은퇴당한 특수요원이 저작권료를 상속받음",
+"authors": [
+"하이너"
+],
+"url": "https://ridibooks.com/books/425711727",
+"completed": true,
+"episodes": 150,
+"publish_date": "2026-12-09",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.5,
+"count": 6
+}
+},
+"ridi:425674766": {
+"platform": "ridi",
+"id": "425674766",
+"title_ko": "각성한 줄 모르고 협회에서 쫓겨남",
+"authors": [
+"페페리안"
+],
+"url": "https://ridibooks.com/books/425674766",
+"completed": true,
+"episodes": 230,
+"publish_date": "2026-08-25",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.2,
+"count": 5
+}
+},
+"ridi:425718389": {
+"platform": "ridi",
+"id": "425718389",
+"title_ko": "말년병장 남한산성 전투에 가다",
+"authors": [
+"하기동"
+],
+"url": "https://ridibooks.com/books/425718389",
+"completed": true,
+"episodes": 150,
+"publish_date": "2026-12-23",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 3.5,
+"count": 4
+}
+},
+"ridi:425686592": {
+"platform": "ridi",
+"id": "425686592",
+"title_ko": "지옥에서 돌아왔더니 악역이 너무 쉽다",
+"authors": [
+"shoro"
+],
+"url": "https://ridibooks.com/books/425686592",
+"completed": true,
+"episodes": 440,
+"publish_date": "2026-10-03",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.669,
+"count": 178
+}
+},
+"ridi:2057341906": {
+"platform": "ridi",
+"id": "2057341906",
+"title_ko": "야구단 신입이 너무 잘함",
+"authors": [
+"모루우"
+],
+"url": "https://ridibooks.com/books/2057341906",
+"completed": true,
+"episodes": 813,
+"publish_date": "2026-10-06",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.806,
+"count": 72
+}
+},
+"ridi:2065096022": {
+"platform": "ridi",
+"id": "2065096022",
+"title_ko": "작가 죽이고 지옥 갑니다",
+"authors": [
+"여율령"
+],
+"url": "https://ridibooks.com/books/2065096022",
+"completed": true,
+"episodes": 428,
+"publish_date": "2024-01-01",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.837,
+"count": 1421
+}
+},
+"ridi:3076067193": {
+"platform": "ridi",
+"id": "3076067193",
+"title_ko": "재능이 깨어난 순간 세상이 달라졌다",
+"authors": [
+"어둠성직자"
+],
+"url": "https://ridibooks.com/books/3076067193",
+"completed": true,
+"episodes": 250,
+"publish_date": "2026-12-01",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 3.375,
+"count": 8
+}
+},
+"ridi:2057290382": {
+"platform": "ridi",
+"id": "2057290382",
+"title_ko": "망돌 1군 만들기 프로젝트",
+"authors": [
+"당가약과"
+],
+"url": "https://ridibooks.com/books/2057290382",
+"completed": true,
+"episodes": 641,
+"publish_date": "2025-03-02",
+"date": "2026-12-27",
+"verdict": "收",
+"rating": {
+"avg": 4.786,
+"count": 206
+}
+},
+"ridi:2655003024": {
+"platform": "ridi",
+"id": "2655003024",
+"title_ko": "회귀자들이 나를 죽이려 한다",
+"authors": [
+"방울뱀"
+],
+"url": "https://ridibooks.com/books/2655003024",
+"completed": true,
+"episodes": 478,
+"publish_date": "2024-08-01",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.857,
+"count": 3789
+}
+},
+"ridi:6252000001": {
+"platform": "ridi",
+"id": "6252000001",
+"title_ko": "망돌의 구원자가 되었다",
+"authors": [
+"달지"
+],
+"url": "https://ridibooks.com/books/6252000001",
+"completed": true,
+"episodes": 253,
+"publish_date": "2026-04-21",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.888,
+"count": 1528
+}
+},
+"ridi:1534173235": {
+"platform": "ridi",
+"id": "1534173235",
+"title_ko": "이번 생은 나 혼자 산다",
+"authors": [
+"서인하"
+],
+"url": "https://ridibooks.com/books/1534173235",
+"completed": true,
+"episodes": 203,
+"publish_date": "2026-04-07",
+"date": "2026-12-27",
+"verdict": "待定",
+"rating": {
+"avg": 4.788,
+"count": 132
+}
+},
+"ridi:2065136179": {
+"platform": "ridi",
+"id": "2065136179",
+"title_ko": "데뷔부터 바로잡는 밴드생활",
+"authors": [
+"유쓰"
+],
+"url": "https://ridibooks.com/books/2065136179",
+"completed": true,
+"episodes": 322,
+"publish_date": "2025-09-01",
+"date": "2026-12-27",
+"verdict": "剔除",
+"rating": {
+"avg": 4.823,
+"count": 2285
+}
+},
+"ridi:2065157680": {
+"platform": "ridi",
+"id": "2065157680",
+"title_ko": "회귀자의 행복 식당",
+"authors": [
+"용발차기"
+],
+"url": "https://ridibooks.com/books/2065157680",
+"completed": true,
+"episodes": 300,
+"publish_date": "2022-08-17",
+"date": "2026-12-27",
+"verdict": "待定",
+"rating": {
+"avg": 4.885,
+"count": 96
+}
+}
+},
+"watch": {
+"1377070427": {
+"title": "명문고 EX급 조연의 리플레이",
+"url": "https://ridibooks.com/books/1377070427",
+"low": 2.4,
+"n": 4972,
+"avg": 4.7,
+"neg": 2,
+"checked_at": "2026-12-27"
+},
+"6028000267": {
+"title": "가짜 마법사를 위한 로그아웃은 없다",
+"url": "https://ridibooks.com/books/6028000267",
+"low": 0.2,
+"n": 1903,
+"avg": 4.9,
+"neg": 0,
+"checked_at": "2026-12-27"
+},
+"6188000001": {
+"title": "은행원도 용꿈을 꾸나요",
+"url": "https://ridibooks.com/books/6188000001",
+"low": 1.7,
+"n": 10860,
+"avg": 4.9,
+"neg": 6,
+"checked_at": "2026-12-27"
+},
+"1534176117": {
+"title": "죽은 베르톨트를 위한 회귀서",
+"url": "https://ridibooks.com/books/1534176117",
+"low": 0.1,
+"n": 2136,
+"avg": 4.9,
+"neg": 2,
+"checked_at": "2026-12-27"
+},
+"6316000001": {
+"title": "귀신을 본다고요? 당장 입사합시다",
+"url": "https://ridibooks.com/books/6316000001",
+"low": 0.6,
+"n": 1607,
+"avg": 4.9,
+"neg": 6,
+"checked_at": "2026-12-27"
+},
+"2107160618": {
+"title": "버그 잡는 수위님",
+"url": "https://ridibooks.com/books/2107160618",
+"low": 0.5,
+"n": 1994,
+"avg": 4.9,
+"neg": 3,
+"checked_at": "2026-12-27"
+},
+"5990000001": {
+"title": "세상은 조상(신)님이 구해주시냐",
+"url": "https://ridibooks.com/books/5990000001",
+"low": 0.8,
+"n": 2315,
+"avg": 4.9,
+"neg": 2,
+"checked_at": "2026-12-27"
+},
+"875103701": {
+"title": "백작가의 망나니가 되었다",
+"url": "https://ridibooks.com/books/875103701",
+"low": 2.0,
+"n": 8041,
+"avg": 4.8,
+"neg": 0,
+"checked_at": "2026-12-27"
+},
+"6223000001": {
+"title": "어느 날, 탑이 무너지기 시작했다",
+"url": "https://ridibooks.com/books/6223000001",
+"low": 0.7,
+"n": 2562,
+"avg": 4.9,
+"neg": 5,
+"checked_at": "2026-12-27"
+},
+"3403006104": {
+"title": "B급 공무원과 말랑한 비상식량",
+"url": "https://ridibooks.com/books/3403006104",
+"low": 0.2,
+"n": 1959,
+"avg": 4.9,
+"neg": 0,
+"checked_at": "2026-12-27"
+}
+}
 }
