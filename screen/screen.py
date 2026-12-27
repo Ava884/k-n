@@ -1315,7 +1315,7 @@ def card_html(i, c, s, deriv_options=()):
     </div>
     <div class="hs">
       {stats}
-      <div class="acts"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>{decide}</div>
+      <div class="acts"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a></div>
     </div>
   </div>
   {alt_html}
