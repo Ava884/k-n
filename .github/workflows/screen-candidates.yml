@@ -1,0 +1,76 @@
+name: Screen Candidates (Ridi 奇幻榜 → 粗筛 → 审核页)
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: '本次抓多少本【新】候选（建议 20~30，刚好审完一轮的量）'
+        default: '30'
+        type: string
+      period:
+        description: '榜单周期'
+        default: 'WEEKLY'
+        type: choice
+        options: ['WEEKLY', 'DAILY', 'MONTHLY']
+      offset:
+        description: '从榜单第几本开始（默认 0，一般不用改）'
+        default: '0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screen-candidates
+  cancel-in-progress: false
+
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装增强抓取组件（可选；装不上会自动退回普通抓取）
+        continue-on-error: true
+        run: python3 -m pip install --quiet curl_cffi
+
+      - name: 抓取 + 粗筛 + 生成审核页
+        run: |
+          python3 screen/screen.py \
+            --count "${{ inputs.count }}" \
+            --period "${{ inputs.period }}" \
+            --offset "${{ inputs.offset }}" \
+            --books books.json \
+            --seen screen/seen_ids.json \
+            --out review.html
+
+      - name: 上传审核页（Actions 制品，14 天后自动清掉）
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-page
+          path: review.html
+          retention-days: 14
+
+      - name: 记录已抓过的书号（下次不重复）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f screen/seen_ids.json ]; then
+            git add screen/seen_ids.json
+            if git diff --cached --quiet; then
+              echo "seen_ids 无变化"
+            else
+              git commit -m "screen: 记录已抓候选书号"
+              git pull --rebase
+              git push
+            fi
+          fi
