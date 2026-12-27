@@ -1166,7 +1166,7 @@
 "n": 4972,
 "avg": 4.7,
 "neg": 2,
-"checked_at": "2026-12-27"
+"checked_at": "2026-12-28"
 },
 "6028000267": {
 "title": "가짜 마법사를 위한 로그아웃은 없다",
@@ -1175,7 +1175,7 @@
 "n": 1903,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-27"
+"checked_at": "2026-12-28"
 },
 "6188000001": {
 "title": "은행원도 용꿈을 꾸나요",
@@ -1517,6 +1517,78 @@
 "n": 21,
 "avg": 4.6,
 "neg": 1,
+"checked_at": "2026-12-28"
+},
+"5039001804": {
+"title": "고대신을 계승했다",
+"url": "https://ridibooks.com/books/5039001804",
+"low": 0.0,
+"n": 29,
+"avg": 4.8,
+"neg": 1,
+"checked_at": "2026-12-28"
+},
+"777134019": {
+"title": "회귀한 대마법사의 용사 생활",
+"url": "https://ridibooks.com/books/777134019",
+"low": 0.0,
+"n": 8,
+"avg": 4.9,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"102049281": {
+"title": "군터",
+"url": "https://ridibooks.com/books/102049281",
+"low": 2.4,
+"n": 41,
+"avg": 4.6,
+"neg": 3,
+"checked_at": "2026-12-28"
+},
+"4544008578": {
+"title": "조선에는 쿠데타가 필요해요",
+"url": "https://ridibooks.com/books/4544008578",
+"low": 4.4,
+"n": 45,
+"avg": 4.4,
+"neg": 3,
+"checked_at": "2026-12-28"
+},
+"425681580": {
+"title": "용병이 재능을 흡수함",
+"url": "https://ridibooks.com/books/425681580",
+"low": 0.0,
+"n": 18,
+"avg": 4.4,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"5958009361": {
+"title": "이 세계에는 용사가 필요하다",
+"url": "https://ridibooks.com/books/5958009361",
+"low": 0.0,
+"n": 13,
+"avg": 4.8,
+"neg": 2,
+"checked_at": "2026-12-28"
+},
+"2057281995": {
+"title": "개념 잡는 마법 천재",
+"url": "https://ridibooks.com/books/2057281995",
+"low": 0.0,
+"n": 7,
+"avg": 4.3,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"2093082792": {
+"title": "조선 무관, 발해를 세우다",
+"url": "https://ridibooks.com/books/2093082792",
+"low": 23.5,
+"n": 17,
+"avg": 3.8,
+"neg": 5,
 "checked_at": "2026-12-28"
 }
 }
