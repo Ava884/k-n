@@ -9,9 +9,9 @@
 //   { title_ko, title_zh, category, tags:[], description, reviews:[{text, likes, rating}] }
 // 输出：每本给出 verdict（优先收 / 收 / 待定 / 剔除）、tier、code、reasons、evidence。
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export const RULES_VERSION = 'v1.4';
 
@@ -367,7 +367,7 @@ export function classify(cand) {
   }
   if (q.level === 'warn' && (cp.verdict === '收' || cp.verdict === '优先收')) {
     return make(cand, '待定', '质量待核', q.code,
-      `CP/题材为「${cp.verdict}·${cp.code}」，但质量存疑：${q.reasons.join('；')}（${q.notes.join('；')}）`,
+      `CP/题材为「${cp.verdict}·${cp.code}」，但质量存疑：${q.reasons.join('；')}${q.notes.length ? `（${q.notes.join('；')}）` : ''}`,
       { ...base, evidence: cp.evidence, scores: cp.scores, tier_before: cp.tier });
   }
   return { ...cp, ...base };
@@ -701,4 +701,16 @@ function main() {
   if (!out) console.log(JSON.stringify(items.slice(0, 3), null, 1));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+// 入口判断：两边都取真实路径再比。原来的 import.meta.url === pathToFileURL(argv[1]) 在 Windows 目录联接 / 映射盘 /
+// 短文件名下会不相等（Node 把模块解析成了真实路径）→ main() 静默不执行，退出码还是 0
+function isMain() {
+  try {
+    if (!process.argv[1]) return false;
+    const real = p => {
+      const r = process.platform === 'win32' ? realpathSync.native(p) : realpathSync(p);
+      return process.platform === 'win32' ? r.toLowerCase() : r;
+    };
+    return real(process.argv[1]) === real(fileURLToPath(import.meta.url));
+  } catch { return false; }
+}
+if (isMain()) main();

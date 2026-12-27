@@ -39,26 +39,26 @@ KST = timezone(timedelta(hours=9))
 # ============================ 一、抓取 ============================
 
 def raw_get(url, timeout=30):
-    """三级抓取：① 标准库直连 → ② curl_cffi（浏览器 TLS 指纹）→ ③ r.jina.ai 阅读器兜底。"""
-    last = None
+    """三级抓取：① 标准库直连 → ② curl_cffi（浏览器 TLS 指纹）→ ③ r.jina.ai 阅读器兜底。
+       三级都失败时把每一级的原因都带上：原来只报最后一级，Cloudflare 拦截会被显示成 jina 超时。"""
+    errs = []
     try:
         req = urllib.request.Request(url, headers=HDRS)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             txt = r.read().decode("utf-8", "replace")
         if txt.lstrip().startswith("{"):
             return txt
-        last = RuntimeError("直连返回的不是 JSON（可能被 Cloudflare 拦截）")
+        errs.append("直连返回的不是 JSON（可能被 Cloudflare 拦截）")
     except Exception as e:
-        last = e
+        errs.append(f"直连: {e}")
     try:
         from curl_cffi import requests as creq  # type: ignore
         r = creq.get(url, headers=HDRS, impersonate="chrome", timeout=timeout)
         if r.status_code == 200 and r.text.lstrip().startswith("{"):
             return r.text
-        last = RuntimeError(f"curl_cffi HTTP {r.status_code}")
+        errs.append(f"curl_cffi HTTP {r.status_code}")
     except Exception as e:
-        if last is None:
-            last = e
+        errs.append(f"curl_cffi: {e}")
     try:
         req = urllib.request.Request("https://r.jina.ai/" + url,
                                      headers={"User-Agent": UA, "Accept": "text/plain"})
@@ -66,10 +66,10 @@ def raw_get(url, timeout=30):
             txt = r.read().decode("utf-8", "replace")
         if "{" in txt:
             return txt[txt.find("{"): txt.rfind("}") + 1]
-        last = RuntimeError("jina 返回内容里没有 JSON")
+        errs.append("jina 返回内容里没有 JSON")
     except Exception as e:
-        last = e
-    raise last
+        errs.append(f"jina: {e}")
+    raise RuntimeError("三级抓取都失败 → " + " | ".join(errs))
 
 
 def http_json(url, tries=3, timeout=30):
@@ -117,13 +117,18 @@ def books_index(data):
     return ids, titles, bases
 
 
-def known_from_books(books_path):
-    """现有书库（books.json）已收录的 Ridi 书号 + 韩文书名 + 版本组键（防跨平台、跨版本重复）。"""
+def load_books(books_path):
+    """读书库文件：顶层是数组，或 {"books": [...]} 也认；文件不存在返回 []。"""
     p = Path(books_path) if books_path else None
     if not p or not p.exists():
-        return set(), set(), set()
+        return []
     data = json.loads(p.read_text(encoding="utf-8"))
-    return books_index(data if isinstance(data, list) else data.get("books", []))
+    return data if isinstance(data, list) else (data.get("books") or [])
+
+
+def known_from_books(books_path):
+    """现有书库（books.json）已收录的 Ridi 书号 + 韩文书名 + 版本组键（防跨平台、跨版本重复）。"""
+    return books_index(load_books(books_path))
 
 
 def load_state(path):
@@ -283,7 +288,7 @@ def collect_candidates(a):
     skip = known | seen
     picked, rank, offset, empty_pages = [], a.offset, a.offset, 0
     by_base = {}
-    skipped_ongoing = skipped_set = skipped_ver = 0
+    skipped_known = skipped_ongoing = skipped_set = skipped_ver = 0
 
     while len(picked) < a.count and empty_pages < 2 and offset < 600:
         books = fetch_bestsellers(a.period, offset)
@@ -296,6 +301,7 @@ def collect_candidates(a):
             serial = b.get("serial") or {}
             title = (serial.get("title") or b.get("title") or "").strip()
             if bid in skip:
+                skipped_known += 1
                 continue
             nb = base_title(title) or norm_title(title)
             # 已在库（含同名修订版/套装、跨平台同名）→ 跳过
@@ -332,8 +338,9 @@ def collect_candidates(a):
         empty_pages = empty_pages + 1 if got_new == 0 else 0
         time.sleep(0.3)
 
+    # 「跳过已收录/已抓过」报本轮真实跳过的本数（原来报的是书库+历史记录的总数，扫 50 本会显示 134）
     print(f"[fetch] 榜单池扫描到第 {offset} 本，选出 {len(picked)} 本新候选"
-          f"（跳过已收录/已抓过 {len(known) + len(seen)} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
+          f"（跳过已收录/已抓过 {skipped_known} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
 
     cands = []
     for i, e in enumerate(picked, 1):
@@ -358,12 +365,14 @@ def collect_candidates(a):
               + (f" | 另跳过同版 {len(e['alts'])} 个" if e["alts"] else ""))
         time.sleep(0.25)
 
-    state["ids"] = list(seen) + [c["ridi_id"] for c in cands]
-    save_state(a.seen, state)
+    # 这里不落盘：等审核页真正生成后再由 main() 一次性写状态。
+    # 原来在这一步就写 ids，规则引擎一旦中途失败，这些书会被记成「抓过」却没进档案 ——
+    # 从此既不再当候选、也不出现在回收站。
     return {
         "fetched_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
         "source": {"platform": "ridi", "category": "1750 판타지 웹소설", "period": a.period, "offset": a.offset},
         "candidates": cands,
+        "new_ids": [c["ridi_id"] for c in cands],
     }
 
 
@@ -512,25 +521,54 @@ SCRIPT = r"""
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
   }
+  // 与 sync.mjs 同一口径：只有「已核实」的书才不在前端 books.js 里带链接（待核实的书要靠链接核实是否真实存在）
+  function publicOf(b){
+    var o=Object.assign({}, b);
+    if(b.verified==='已核实'){ o.url=''; o.urls=[]; }
+    return o;
+  }
+  // 序列化方式照搬 sync.mjs，保证上传后下一轮同步不会产生无意义的 diff
+  function booksJs(list){
+    return 'window.__BOOKS__ = '+JSON.stringify(list).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';\n';
+  }
+  function normTitle(t){ return String(t||'').replace(/[^\p{L}\p{N}_]+/gu,'').toLowerCase(); }
+  function ridiId(u){ var m=/ridibooks\.com\/(?:library\/)?books\/(\d+)/.exec(String(u||'')); return m?m[1]:''; }
+  function todayLocal(){
+    var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  }
   function exportLib(){
     var kept=allCards.filter(function(c){ return st[c.dataset.id]==='keep'; });
     if(!kept.length && !confirm('还没有标「保留」的书，导出的书库不会有新增。仍要导出？')) return;
     var maxId=0;
     LIB.forEach(function(b){ var m=/^b(\d+)$/.exec(b.id||''); if(m) maxId=Math.max(maxId, parseInt(m[1],10)); });
-    var today=new Date().toISOString().slice(0,10);
-    var added=kept.map(function(c){
-      var cd=CANDS[c.dataset.id]||{}; maxId+=1;
-      return { id:'b'+String(maxId).padStart(3,'0'), title_ko:cd.title_ko||'', title_zh:'',
+    // 已经在书库里的（同 Ridi 书号，或同名 —— 与飞书同步「同名视为同一本」的口径一致）不再重复加，
+    // 免得回收站里残留的旧「保留」标记把早就收录的书再加一遍
+    var libRidi={}, libTitle={};
+    LIB.forEach(function(b){
+      if(normTitle(b.title_ko)) libTitle[normTitle(b.title_ko)]=1;
+      [b.url].concat(b.urls||[]).forEach(function(u){ var r=ridiId(u); if(r) libRidi[r]=1; });
+    });
+    var today=todayLocal(), added=[], skipped=[];
+    kept.forEach(function(c){
+      var cd=CANDS[c.dataset.id]||{};
+      var r=ridiId(cd.url), nt=normTitle(cd.title_ko);
+      if((r&&libRidi[r]) || (nt&&libTitle[nt])){ skipped.push(cd.title_ko||c.dataset.id); return; }
+      maxId+=1;
+      added.push({ id:'b'+String(maxId).padStart(3,'0'), title_ko:cd.title_ko||'', title_zh:'',
         platforms:cd.platforms||[], status:cd.completed?'完结':'连载', derivatives:[],
         url:cd.url||'', verified:'已核实', updated_at:today,
         urls:(cd.urls&&cd.urls.length?cd.urls:(cd.url?[cd.url]:[])),
-        disputed:false, feedbacks:[] };
+        disputed:false, feedbacks:[] });
+      if(r) libRidi[r]=1; if(nt) libTitle[nt]=1;
     });
     var out=LIB.concat(added);
-    dl('books.json', JSON.stringify(out, null, 2));
-    var pub=out.map(function(b){ return Object.assign({}, b, {url:'', urls:[]}); });
-    dl('books.js', 'window.__BOOKS__ = '+JSON.stringify(pub)+';');
-    var msg='已导出 books.json 和 books.js：新增 '+added.length+' 本，书库 '+LIB.length+' → '+out.length+' 本。\n如果浏览器只弹了一个文件，请允许本页「多文件下载」后再点一次。';
+    dl('books.json', JSON.stringify(out, null, 2)+'\n');
+    dl('books.js', booksJs(out.map(publicOf)));
+    var msg='已导出 books.json 和 books.js：新增 '+added.length+' 本，书库 '+LIB.length+' → '+out.length+' 本。'
+      +(skipped.length?'\n已在书库里、没有重复添加 '+skipped.length+' 本：'+skipped.join('、'):'')
+      +'\n注意：导出基于生成这张审核页时的书库快照（'+LIB.length+' 本）。如果之后飞书同步或状态更新又提交过新版本，上传前请重新跑一轮，以免覆盖掉新改动。'
+      +'\n如果浏览器只弹了一个文件，请允许本页「多文件下载」后再点一次。';
     alert(msg);
   }
   document.getElementById('export').addEventListener('click', exportLib);
@@ -833,8 +871,16 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
         cand_payload.append({"id": rid, "title_ko": e.get("title_ko", ""),
                              "completed": bool(e.get("completed")), "url": u,
                              "platforms": ["RidiBooks"], "urls": ([u] if u else [])})
-    lib_json = json.dumps(lib, ensure_ascii=False).replace("</", "<\\/")
-    cand_json = json.dumps(cand_payload, ensure_ascii=False).replace("</", "<\\/")
+    def embed(obj):
+        # 嵌进 <script type="application/json">：把 < 整个转义成 JSON 转义，
+        # 既杜绝 </script> 截断，也杜绝 <!--<script 把后面的真脚本吞进数据块
+        return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
+
+    lib_json, cand_json = embed(lib), embed(cand_payload)
+    empty_tip = ('' if rows else
+                 '<div class="tip"><b>本轮没有新候选：</b>榜单范围里的书都已收录或已抓过。'
+                 '想继续找，换 period=DAILY / MONTHLY，或把 offset 往后翻再跑；'
+                 '下面的复评提醒和回收站照常可用。</div>\n')
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -847,7 +893,7 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 <div class="wrap">
 <h1>候选审核页</h1>
 <p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>，点蓝色「Ridi 直达 ↗」看原站，再点「保留 / 删除」；没把握就空着（空着=先不动）。</p>
-<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
+{empty_tip}<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
 {watch_html(watch_info)}
 <div class="chips" id="chips">
   <button class="chip on" data-f="all">全部 ({len(rows)})</button>
@@ -882,6 +928,13 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 # ============================ 三、主流程 ============================
 
 def main():
+    # 本地 Windows 把输出接到管道/文件时默认是 GBK，打印韩文书名会直接 UnicodeEncodeError；统一成 UTF-8
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--count", type=int, default=30, help="本次抓多少本【新】候选（默认 30）")
     ap.add_argument("--period", default="WEEKLY", choices=["DAILY", "WEEKLY", "MONTHLY"])
@@ -906,10 +959,10 @@ def main():
     if not rules.exists():
         sys.exit(f"找不到规则引擎 {rules}")
 
-    # ① 抓取
+    # ① 抓取。0 本新候选不算失败：照常抽检、出一页说明，工作流不会再因为「榜单都抓过了」亮红叉
     src = collect_candidates(a)
     if not src["candidates"]:
-        sys.exit("这一轮没有抓到新候选（榜单里的书都收录或抓过了），可以把 count 调小或换 period=DAILY 再试")
+        print("[notice] 这一轮没有抓到新候选（榜单里的书都收录或抓过了）：换 period=DAILY / MONTHLY，或把 offset 往后翻再跑")
 
     tmp = Path(tempfile.mkdtemp(prefix="screen_"))
     cand_path, scr_path = tmp / "candidates.json", tmp / "screened.json"
@@ -926,14 +979,14 @@ def main():
     # ③ 审核页（把现有书库嵌进去，审完可直接导出新的 books.json / books.js）
     lib = []
     try:
-        p = Path(a.books)
-        if p.exists():
-            lib = json.loads(p.read_text(encoding="utf-8"))
+        lib = load_books(a.books)
     except Exception as e:
         print(f"[warn] 读取现有书库失败，导出会把书库当空: {e}")
 
     # ④ 候选档案（回收站）+ 在库连载书轮转抽检（复评提醒），都写回同一个 seen_ids.json，由工作流自动 commit
     state = load_state(a.seen)
+    have = set(state["ids"])
+    state["ids"] = list(state["ids"]) + [i for i in src["new_ids"] if i not in have]
     archive_candidates(state, src["candidates"], screened.get("items", []))
     cur_ids = [c.get("ridi_id") for c in src["candidates"]]
     recycle = recycle_list(state, lib, cur_ids)
@@ -943,9 +996,10 @@ def main():
             watch_info = watch_scan(a, state, lib, batch=a.watch_batch)
         except Exception as e:
             print(f"[warn] 复评抽检失败（不影响审核页）: {e}")
+    build_review_html(src, screened, a.out, lib, recycle=recycle, watch_info=watch_info)
+    # ⑤ 审核页落盘之后才写状态：中途任何一步失败都不记「已抓过」，下一轮会把这些书重新当候选
     save_state(a.seen, state)
     print(f"[archive] 候选档案共 {len(state.get('archive') or {})} 本；回收站可找回 {len(recycle)} 本")
-    build_review_html(src, screened, a.out, lib, recycle=recycle, watch_info=watch_info)
 
 
 if __name__ == "__main__":
