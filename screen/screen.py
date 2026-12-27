@@ -87,14 +87,21 @@ def norm_title(t):
     return re.sub(r"[\s\W_]+", "", str(t or "")).lower()
 
 
-def known_from_books(books_path):
-    """现有书库（books.json）已收录的 Ridi 书号 + 韩文书名（防跨平台重复）。"""
-    p = Path(books_path) if books_path else None
-    if not p or not p.exists():
-        return set(), set()
-    data = json.loads(p.read_text(encoding="utf-8"))
-    ids, titles = set(), set()
-    for b in data if isinstance(data, list) else data.get("books", []):
+# 同一作品的不同版本/套装标记：只剥这些（개정판 | 진혼기 → 진혼기）。
+# 不剥 외전 / 시즌 N —— 那是外传、续集，算另一部作品，不能并进主版。
+VERSION_TOKEN_RE = re.compile(r"개정판|초판|합본|세트|재출간|복간|완결판|구판|\d+\s*권|전\s*\d+\s*권", re.I)
+REISSUE_TITLE_RE = re.compile(r"개정판|초판|합본|세트|재출간|복간|완결판|구판", re.I)
+
+
+def base_title(t):
+    """版本组键：归一化书名后再剥掉版本/套装词，用来把同名不同版本并成一组。"""
+    return norm_title(VERSION_TOKEN_RE.sub(" ", str(t or "")))
+
+
+def books_index(data):
+    """书库条目 → (Ridi 书号集合, 归一化书名集合, 版本组键集合)。"""
+    ids, titles, bases = set(), set(), set()
+    for b in (data or []):
         for u in ([b.get("url")] + list(b.get("urls") or [])):
             if not u:
                 continue
@@ -104,27 +111,50 @@ def known_from_books(books_path):
         nt = norm_title(b.get("title_ko"))
         if nt:
             titles.add(nt)
-    return ids, titles
+        nb = base_title(b.get("title_ko"))
+        if nb:
+            bases.add(nb)
+    return ids, titles, bases
 
 
-def load_seen(path):
+def known_from_books(books_path):
+    """现有书库（books.json）已收录的 Ridi 书号 + 韩文书名 + 版本组键（防跨平台、跨版本重复）。"""
+    p = Path(books_path) if books_path else None
+    if not p or not p.exists():
+        return set(), set(), set()
+    data = json.loads(p.read_text(encoding="utf-8"))
+    return books_index(data if isinstance(data, list) else data.get("books", []))
+
+
+def load_state(path):
+    """读状态文件（还是 screen/seen_ids.json 那一个文件，老格式只有 ids 也能读）。
+       ids     : 抓过的 Ridi 书号（去重用）
+       archive : 候选档案（回收站）：ridi书号 → 书名/作者/链接/抓取时状态/日期/判定
+       watch   : 在库连载书的复评基线：ridi书号 → 上次抽检的低分占比/差评数/日期
+    """
+    st = {"ids": [], "archive": {}, "watch": {}}
     p = Path(path) if path else None
     if p and p.exists():
         try:
-            return set(json.loads(p.read_text(encoding="utf-8")).get("ids", []))
+            j = json.loads(p.read_text(encoding="utf-8"))
+            st["ids"] = list(j.get("ids") or [])
+            st["archive"] = dict(j.get("archive") or {})
+            st["watch"] = dict(j.get("watch") or {})
         except Exception:
-            return set()
-    return set()
+            pass
+    return st
 
 
-def save_seen(path, ids):
+def save_state(path, st):
     if not path:
         return
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    ids = list(dict.fromkeys(ids))[-3000:]
-    p.write_text(json.dumps({"updated_at": datetime.now(KST).strftime("%Y-%m-%d"),
-                             "ids": ids}, ensure_ascii=False, indent=0), encoding="utf-8")
+    out = {"updated_at": datetime.now(KST).strftime("%Y-%m-%d"),
+           "ids": list(dict.fromkeys(st.get("ids") or []))[-3000:],
+           "archive": st.get("archive") or {},
+           "watch": st.get("watch") or {}}
+    p.write_text(json.dumps(out, ensure_ascii=False, indent=0), encoding="utf-8")
 
 
 def fetch_bestsellers(period, offset, limit=50):
@@ -147,26 +177,45 @@ def dist_to_stats(dist):
     return cnt, round(s / cnt, 3)
 
 
-def fetch_reviews(book_id, pages=2, per_page=20, sleep_s=0.25):
-    """按评分从低到高抓评论（sort=rating_asc），拿低分差评文本 + 评分分布 summary。"""
-    out, summary = [], {}
-    for page in range(1, pages + 1):
-        j = http_json(f"{API}/v2/books/{book_id}/reviews?limit={per_page}&sort=rating_asc&page={page}")
+def fetch_reviews(book_id, pages=2, recent_pages=1, per_page=20, sleep_s=0.25):
+    """抓评论：低分差评（sort=rating_asc，默认 2 页=40 条）+ 最新评论（sort=recent，默认 1 页=20 条）。
+    同一条评论（reviewId 相同）只留一次；summary 取第 1 页返回的全量评分分布。"""
+    out, summary, seen_rid = [], {}, set()
+
+    def pull(sort, page):
+        j = http_json(f"{API}/v2/books/{book_id}/reviews?limit={per_page}&sort={sort}&page={page}")
         d = j.get("data") or {}
-        if page == 1:
-            summary = d.get("summary") or {}
         for r in (d.get("reviews") or []):
+            rid = r.get("reviewId")
+            if rid is not None:
+                if rid in seen_rid:
+                    continue
+                seen_rid.add(rid)
             text = (r.get("content") or "").strip()
             if not text:
                 continue
-            out.append({"text": text, "likes": int(r.get("likeCount") or 0), "rating": r.get("rating")})
+            out.append({"text": text, "likes": int(r.get("likeCount") or 0),
+                        "rating": r.get("rating"), "sort": sort})
+        return d
+
+    for page in range(1, max(0, pages) + 1):
+        d = pull("rating_asc", page)
+        if page == 1:
+            summary = d.get("summary") or {}
+        if not (d.get("pagination") or {}).get("hasMore"):
+            break
+        time.sleep(sleep_s)
+    for page in range(1, max(0, recent_pages) + 1):
+        d = pull("recent", page)
+        if page == 1 and not summary:
+            summary = d.get("summary") or {}
         if not (d.get("pagination") or {}).get("hasMore"):
             break
         time.sleep(sleep_s)
     return out, summary
 
 
-def to_candidate(book, rank, reviews, summary):
+def to_candidate(book, rank, reviews, summary, alt_versions=None):
     bid = str(book.get("book_id"))
     cats = [c.get("name") for c in (book.get("categories") or []) if c.get("name")]
     cat_path = " > ".join([c for c in cats if c != "판타지 웹소설"]) or "판타지 웹소설"
@@ -203,14 +252,38 @@ def to_candidate(book, rank, reviews, summary):
         "ratings": ratings,
         "rating_summary": summary or None,
         "reviews": reviews,
+        "alt_versions": alt_versions or [],
     }
 
 
+def _rating_count(book):
+    """榜单条目自带的评分人数（用来判断同组哪一版是「主版」）。"""
+    try:
+        return sum(int(x.get("count") or 0) for x in (book.get("ratings") or []) if isinstance(x, dict))
+    except Exception:
+        return 0
+
+
+def _version_rank(book, title):
+    """同版本组内排序：非套装 > 非修订版 > 评分人数多。最大者当主版。"""
+    return (0 if book.get("set") else 1,
+            0 if REISSUE_TITLE_RE.search(title or "") else 1,
+            _rating_count(book))
+
+
+def _version_brief(book, title):
+    bid = str(book.get("book_id"))
+    return {"title": title, "url": f"https://ridibooks.com/books/{bid}", "is_set": bool(book.get("set"))}
+
+
 def collect_candidates(a):
-    known, known_titles = known_from_books(a.books)
-    seen = load_seen(a.seen)
+    known, known_titles, known_bases = known_from_books(a.books)
+    state = load_state(a.seen)
+    seen = set(state["ids"])
     skip = known | seen
     picked, rank, offset, empty_pages = [], a.offset, a.offset, 0
+    by_base = {}
+    skipped_ongoing = skipped_set = skipped_ver = 0
 
     while len(picked) < a.count and empty_pages < 2 and offset < 600:
         books = fetch_bestsellers(a.period, offset)
@@ -222,34 +295,71 @@ def collect_candidates(a):
             bid = str(b.get("book_id"))
             serial = b.get("serial") or {}
             title = (serial.get("title") or b.get("title") or "").strip()
-            if bid in skip or norm_title(title) in known_titles or norm_title(b.get("title")) in known_titles:
+            if bid in skip:
                 continue
-            picked.append((b, rank))
-            got_new += 1
+            nb = base_title(title) or norm_title(title)
+            # 已在库（含同名修订版/套装、跨平台同名）→ 跳过
+            if nb in known_bases or norm_title(title) in known_titles or norm_title(b.get("title")) in known_titles:
+                skipped_ver += 1
+                continue
+            # 本轮里同一版本组已经出现过 → 只留主版（非套装、单卷、评分人数最多），其余记为「其他版本」
+            if nb in by_base:
+                e = by_base[nb]
+                if bool(b.get("set")) or _version_rank(b, title) <= _version_rank(e["b"], e["title"]):
+                    e["alts"].append(_version_brief(b, title))
+                    skipped_set += 1 if b.get("set") else 0
+                    skipped_ver += 0 if b.get("set") else 1
+                    continue
+                e["alts"].append(_version_brief(e["b"], e["title"]))
+                e.update(b=b, id=bid, title=title, rank=rank)
+                continue
+            # 这一页里已凑够 count 时，剩下的只用来给同组比选，不再新增候选
             if len(picked) >= a.count:
-                break
+                continue
+            # 默认只抓「已完结」：剧情定型，不会后面突然加女主/变雷而被迫人工下架
+            if a.status == "completed" and not serial.get("completion"):
+                skipped_ongoing += 1
+                continue
+            # 套装（전 N권 세트 之类）整包不抓，避免和单卷重复、评论也是整套的
+            if b.get("set"):
+                skipped_set += 1
+                continue
+            e = {"b": b, "id": bid, "title": title, "rank": rank, "alts": []}
+            picked.append(e)
+            by_base[nb] = e
+            got_new += 1
         offset += len(books)
         empty_pages = empty_pages + 1 if got_new == 0 else 0
         time.sleep(0.3)
 
-    print(f"[fetch] 榜单池扫描到第 {offset} 本，选出 {len(picked)} 本新候选（跳过已收录 {len(known)} 本 / 已抓过 {len(seen)} 本）")
+    print(f"[fetch] 榜单池扫描到第 {offset} 本，选出 {len(picked)} 本新候选"
+          f"（跳过已收录/已抓过 {len(known) + len(seen)} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
 
     cands = []
-    for i, (b, rk) in enumerate(picked, 1):
-        bid = str(b.get("book_id"))
+    for i, e in enumerate(picked, 1):
+        b, rk = e["b"], e["rank"]
+        bid = e["id"]
+        # 评论：低分差评 40 条 + 最新 20 条；评分人数 <80 的书，低分评论多翻几页直到抓完
+        weak = _rating_count(b) < 80
+        low_pages = max(a.review_pages, a.review_weak_pages) if weak else a.review_pages
         try:
-            reviews, summary = fetch_reviews(bid, pages=a.review_pages)
-        except Exception as e:
-            print(f"  ! {bid} 评论抓取失败，跳过评论: {e}")
+            reviews, summary = fetch_reviews(bid, pages=low_pages, recent_pages=a.review_recent_pages)
+        except Exception as ex:
+            print(f"  ! {bid} 评论抓取失败，跳过评论: {ex}")
             reviews, summary = [], {}
-        c = to_candidate(b, rk, reviews, summary)
+        c = to_candidate(b, rk, reviews, summary, alt_versions=e["alts"])
         cands.append(c)
         q = c["ratings"][0] if c["ratings"] else None
+        n_low = sum(1 for r in reviews if r.get("sort") == "rating_asc")
+        n_new = len(reviews) - n_low
         print(f"  [{i:>2}/{len(picked)}] #{rk} {c['title_ko']} | {c['category']} | "
-              f"{'评分 %.2f/%d人' % (q['avg'], q['count']) if q else '无评分'} | 评论 {len(reviews)}条 | {c['publish_date']}")
+              f"{'评分 %.2f/%d人' % (q['avg'], q['count']) if q else '无评分'} | "
+              f"评论 {len(reviews)}条(低分{n_low}+最新{n_new}) | {c['publish_date']}"
+              + (f" | 另跳过同版 {len(e['alts'])} 个" if e["alts"] else ""))
         time.sleep(0.25)
 
-    save_seen(a.seen, list(seen) + [c["ridi_id"] for c in cands])
+    state["ids"] = list(seen) + [c["ridi_id"] for c in cands]
+    save_state(a.seen, state)
     return {
         "fetched_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
         "source": {"platform": "ridi", "category": "1750 판타지 웹소설", "period": a.period, "offset": a.offset},
@@ -309,6 +419,7 @@ h1{font-size:22px;margin:0 0 6px}
 .ev .k{color:#8a97a6}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 a.go{color:var(--blue);text-decoration:underline;font-weight:600;font-size:14px;background:#eef4ff;border:1px solid #cbdcff;border-radius:6px;padding:5px 11px}
+a.go.alt{color:#42526e;background:#f3f4f6;border-color:#d8dde3;font-weight:500;font-size:13px}
 a.go:visited{color:#5b3fc4}
 .decide{display:flex;gap:8px}
 .btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 16px;font-size:14px;cursor:pointer}
@@ -318,30 +429,45 @@ a.go:visited{color:#5b3fc4}
 .bar .in{max-width:900px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar button{border:0;border-radius:7px;padding:7px 14px;font-size:14px;cursor:pointer}
 #copy{background:#4c8dff;color:#fff;font-weight:600}
+#export{background:#1b7f4b;color:#fff;font-weight:600}
+#bulkkeep{background:#2f3b4d;color:#fff}
 #clr{background:#3a4556;color:#fff}
 #ids{color:#ffd68a;font-family:Consolas,monospace;font-size:13px;max-width:100%;word-break:break-all}
+.watchbox{background:#f4f7fb;border:1px solid #d5e0ef;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13.5px}
+.watchbox summary{cursor:pointer;font-weight:600;color:#2f4a6b}
+.watchbox summary .sub{font-weight:400;display:inline;margin-left:6px}
+.wbody{margin-top:10px}
+.witem{background:#fff;border:1px solid #e1e8f2;border-radius:8px;padding:9px 12px;margin-bottom:8px}
+.witem .ev{margin:6px 0 0}
+.recycle{margin-top:22px;border-top:1px dashed #cfd6de;padding-top:12px}
+.recycle summary{cursor:pointer;font-size:15px;font-weight:600;color:#334}
+.recycle summary .sub{font-weight:400;font-size:12.5px;display:inline;margin-left:6px}
+.recycle-list{margin-top:10px}
+.card.arc{border-style:dashed;background:#fbfcfd}
+.card.arc .tko{font-size:16px}
 """
 
-SCRIPT = """
+SCRIPT = r"""
 <script>
 (function(){
   var KEY='screen-review-v1';
   var st={}; try{ st=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
-  var cards=[].slice.call(document.querySelectorAll('.card'));
+  var mainCards=[].slice.call(document.querySelectorAll('#cands .card'));
+  var allCards=[].slice.call(document.querySelectorAll('.card'));
   function save(){ localStorage.setItem(KEY, JSON.stringify(st)); }
   function render(){
     var del=[];
-    cards.forEach(function(c){
+    allCards.forEach(function(c){
       var id=c.dataset.id, v=st[id];
-      c.classList.toggle('mark-del', v==='del');
+      c.classList.toggle('mark-del', v==='del' && c.dataset.v!=='archive');
       c.classList.toggle('mark-keep', v==='keep');
       c.querySelectorAll('.btn').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
-      if(v==='del') del.push(id);
     });
+    mainCards.forEach(function(c){ if(st[c.dataset.id]==='del') del.push(c.dataset.id); });
     document.getElementById('cnt').textContent=del.length;
     document.getElementById('ids').textContent=del.length? del.join(' 、 '):'';
   }
-  cards.forEach(function(c){
+  allCards.forEach(function(c){
     c.querySelectorAll('.btn').forEach(function(b){
       b.addEventListener('click', function(){
         var id=c.dataset.id;
@@ -354,7 +480,7 @@ SCRIPT = """
     if(confirm('清空所有标记？')){ st={}; save(); render(); }
   });
   document.getElementById('copy').addEventListener('click', function(){
-    var ids=cards.filter(function(c){return st[c.dataset.id]==='del';}).map(function(c){return c.dataset.id;});
+    var ids=mainCards.filter(function(c){return st[c.dataset.id]==='del';}).map(function(c){return c.dataset.id;});
     if(!ids.length){ alert('还没有标删除的书'); return; }
     var txt='删除：'+ids.join(', '), btn=this;
     function done(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制删除名单';},1500); }
@@ -366,7 +492,7 @@ SCRIPT = """
   chips.forEach(function(ch){ ch.addEventListener('click', function(){
     chips.forEach(function(x){x.classList.remove('on');}); ch.classList.add('on');
     var f=ch.dataset.f;
-    cards.forEach(function(c){
+    mainCards.forEach(function(c){
       var v=c.dataset.v, mk=st[c.dataset.id], show=true;
       if(f==='wait') show=v==='待定';
       else if(f==='keep') show=(v==='收'||v==='优先收');
@@ -376,9 +502,241 @@ SCRIPT = """
       c.style.display=show?'':'none';
     });
   }); });
+
+  // ---- 导出自助：直接把审完的结果并进现有书库，产出新的 books.json / books.js ----
+  var LIB=JSON.parse(document.getElementById('lib-json').textContent);
+  var CANDS={}; JSON.parse(document.getElementById('cand-json').textContent).forEach(function(c){ CANDS[c.id]=c; });
+  function dl(name, text){
+    var blob=new Blob([text],{type:'application/json;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function exportLib(){
+    var kept=allCards.filter(function(c){ return st[c.dataset.id]==='keep'; });
+    if(!kept.length && !confirm('还没有标「保留」的书，导出的书库不会有新增。仍要导出？')) return;
+    var maxId=0;
+    LIB.forEach(function(b){ var m=/^b(\d+)$/.exec(b.id||''); if(m) maxId=Math.max(maxId, parseInt(m[1],10)); });
+    var today=new Date().toISOString().slice(0,10);
+    var added=kept.map(function(c){
+      var cd=CANDS[c.dataset.id]||{}; maxId+=1;
+      return { id:'b'+String(maxId).padStart(3,'0'), title_ko:cd.title_ko||'', title_zh:'',
+        platforms:cd.platforms||[], status:cd.completed?'完结':'连载', derivatives:[],
+        url:cd.url||'', verified:'已核实', updated_at:today,
+        urls:(cd.urls&&cd.urls.length?cd.urls:(cd.url?[cd.url]:[])),
+        disputed:false, feedbacks:[] };
+    });
+    var out=LIB.concat(added);
+    dl('books.json', JSON.stringify(out, null, 2));
+    var pub=out.map(function(b){ return Object.assign({}, b, {url:'', urls:[]}); });
+    dl('books.js', 'window.__BOOKS__ = '+JSON.stringify(pub)+';');
+    var msg='已导出 books.json 和 books.js：新增 '+added.length+' 本，书库 '+LIB.length+' → '+out.length+' 本。\n如果浏览器只弹了一个文件，请允许本页「多文件下载」后再点一次。';
+    alert(msg);
+  }
+  document.getElementById('export').addEventListener('click', exportLib);
+  document.getElementById('bulkkeep').addEventListener('click', function(){
+    var n=0;
+    mainCards.forEach(function(c){ var v=c.dataset.v; if((v==='收'||v==='优先收') && !st[c.dataset.id]){ st[c.dataset.id]='keep'; n++; } });
+    save(); render(); alert('已把「收/优先收」且未标记的 '+n+' 本标为保留（可再逐本改）。');
+  });
   render();
 })();
 </script>"""
+
+
+# ============================ 归档 / 回收站 / 连载复评抽检 ============================
+
+WATCH_NEG_RE = re.compile(
+    r"여주|여주인공|히로인|로맨스|연애|하렘|후궁|결혼|하차|드랍|환불|망작|망했|노잼|재미없|"
+    r"급발진|용두사미|날림|개연성|설정\s*구멍|씹덕|발연기|문체|작가\s*태도|휴재|"
+    r"女主|感情线|恋爱|弃了|退款|烂尾|断更|停更", re.I)
+
+
+def summary_stats(summary):
+    """Ridi 评论接口的 summary → {n, avg, low}；low = 1~2 星占比(%)。"""
+    s = summary or {}
+    try:
+        cnt = int(s.get("buyerRatingCount") or s.get("totalRatingCount") or 0)
+    except Exception:
+        cnt = 0
+    avg = s.get("buyerRatingScore") if s.get("buyerRatingScore") is not None else s.get("totalRatingScore")
+    try:
+        avg = round(float(avg), 2) if avg is not None else None
+    except Exception:
+        avg = None
+    dist = s.get("buyerRatingDistribution")
+    low = None
+    if isinstance(dist, list) and dist:
+        try:
+            if isinstance(dist[0], dict):
+                m = {int(d.get("rating") or 0): int(d.get("count") or 0) for d in dist}
+                vals = [m.get(k, 0) for k in range(1, 6)]
+            else:
+                vals = [int(x or 0) for x in dist[:5]]
+            tot = sum(vals)
+            if tot:
+                low = round((vals[0] + vals[1]) * 100 / tot, 1)
+        except Exception:
+            low = None
+    if cnt == 0 and low is None:
+        return None
+    return {"n": cnt, "avg": avg, "low": low}
+
+
+def archive_candidates(state, cands, items):
+    """把本轮展示过的候选记进档案（回收站数据源）。只记抓取那一刻的快照，状态不自动同步。"""
+    today = datetime.now(KST).strftime("%Y-%m-%d")
+    arch = state.setdefault("archive", {})
+    for c, s in zip(cands, items):
+        rid = str(c.get("ridi_id") or "")
+        if not rid:
+            continue
+        q = (c.get("ratings") or [{}])[0]
+        arch["ridi:" + rid] = {
+            "platform": "ridi", "id": rid,
+            "title_ko": c.get("title_ko", ""),
+            "authors": c.get("authors") or [],
+            "url": c.get("url", ""),
+            "completed": bool(c.get("completed")),
+            "episodes": c.get("episodes"),
+            "publish_date": c.get("publish_date", ""),
+            "date": today,
+            "verdict": s.get("verdict", ""),
+            "rating": ({"avg": q.get("avg"), "count": q.get("count")} if q.get("count") else None),
+        }
+    return len(arch)
+
+
+def recycle_list(state, lib, current_ids):
+    """回收站：档案里抓过、但现在不在书库、也不是本轮候选的书（按抓取日期倒序）。"""
+    lib_ids, lib_titles, lib_bases = books_index(lib)
+    cur = set(str(x) for x in (current_ids or []))
+    out = []
+    for key, e in (state.get("archive") or {}).items():
+        rid = str(e.get("id") or key.split(":")[-1])
+        if not rid or rid in lib_ids or rid in cur:
+            continue
+        t = e.get("title_ko") or ""
+        if norm_title(t) in lib_titles or base_title(t) in lib_bases:
+            continue
+        out.append(e)
+    out.sort(key=lambda e: (e.get("date") or "", str(e.get("id") or "")), reverse=True)
+    return out
+
+
+def watch_scan(a, state, lib, batch=10, sleep_s=0.3):
+    """在库连载书的复评抽检（可选提醒，不影响书库）：
+       每轮顺手抽 batch 本有 Ridi 链接的连载书，看 1~2 星占比 + 最新评论里的差评/雷点是否比上次抽检明显变多。
+       轮转：没抽过的优先，其次上次抽检最早的。只做提醒，不自动下架。"""
+    watch = state.setdefault("watch", {})
+    targets = []
+    for b in (lib or []):
+        if b.get("status") != "连载":
+            continue
+        rid = None
+        for u in ([b.get("url")] + list(b.get("urls") or [])):
+            m = re.search(r"ridibooks\.com/(?:library/)?books/(\d+)", str(u or ""))
+            if m:
+                rid = m.group(1)
+                break
+        if rid:
+            targets.append((rid, b))
+    if not targets:
+        return {"checked": 0, "total": 0, "alerts": [], "batch": batch}
+    targets.sort(key=lambda x: ((watch.get(x[0]) or {}).get("checked_at") or ""))
+    take = targets[:max(0, batch)]
+    today = datetime.now(KST).strftime("%Y-%m-%d")
+    alerts, checked = [], 0
+    for rid, b in take:
+        try:
+            reviews, summary = fetch_reviews(rid, pages=0, recent_pages=1)
+        except Exception as ex:
+            print(f"  ! 抽检 {rid} 失败: {ex}")
+            continue
+        st = summary_stats(summary)
+        if not st:
+            continue
+        negs = []
+        for r in reviews:
+            txt = (r.get("text") or "").strip()
+            if not txt:
+                continue
+            rating = r.get("rating")
+            lowstar = rating is not None and float(rating) <= 2
+            negword = bool(WATCH_NEG_RE.search(txt))
+            if lowstar or (negword and (rating is None or float(rating) <= 3)):
+                negs.append(txt[:90])
+        prev = watch.get(rid) or {}
+        cur = {"title": b.get("title_ko") or "", "url": f"https://ridibooks.com/books/{rid}",
+               "low": st["low"], "n": st["n"], "avg": st["avg"], "neg": len(negs),
+               "checked_at": today}
+        if prev.get("low") is not None and st["low"] is not None:
+            d_low = round(st["low"] - float(prev.get("low") or 0), 1)
+            d_neg = len(negs) - int(prev.get("neg") or 0)
+            if d_low >= 3.0 or d_neg >= 3:
+                alerts.append({"id": rid, "title": cur["title"], "url": cur["url"],
+                               "low_before": prev.get("low"), "low_now": st["low"],
+                               "neg_before": prev.get("neg"), "neg_now": len(negs),
+                               "avg_before": prev.get("avg"), "avg_now": st["avg"],
+                               "n": st["n"], "since": prev.get("checked_at"), "samples": negs[:3]})
+        watch[rid] = cur
+        checked += 1
+        time.sleep(sleep_s)
+    print(f"[watch] 在库连载书抽检 {checked}/{len(targets)} 本，复评提醒 {len(alerts)} 本")
+    for al in alerts:
+        print(f"  · 复评提醒: {al['title']} 低分占比 {al['low_before']}%→{al['low_now']}%，近期差评 {al['neg_before']}→{al['neg_now']}")
+    return {"checked": checked, "total": len(targets), "alerts": alerts, "batch": batch,
+            "date": today}
+
+
+def watch_html(w):
+    if not w or not w.get("total"):
+        return ""
+    alerts = w.get("alerts") or []
+    if alerts:
+        items = []
+        for al in alerts:
+            samples = "".join(f'<div>· {esc(x)}</div>' for x in (al.get("samples") or []))
+            items.append(f"""<div class="witem">
+  <div><a class="go" href="{esc(al['url'])}" target="_blank" rel="noopener noreferrer">{esc(al['title'])} ↗</a> <span class="id">#{esc(al['id'])}</span></div>
+  <div class="sub">1~2 星占比 {esc(al['low_before'])}% → <b>{esc(al['low_now'])}%</b>；近期差评 {esc(al['neg_before'])} → <b>{esc(al['neg_now'])}</b> 条；均分 {esc(al['avg_before'])} → {esc(al['avg_now'])}（{esc(al['n'])} 人）；对比 {esc(al['since'])} 那次抽检</div>
+  <div class="ev">{samples or '<div>（最近 20 条评论里没有可直接引用的句子）</div>'}</div>
+</div>""")
+        inner = "".join(items)
+    else:
+        inner = '<div class="sub">本轮抽检的在库连载书，低分占比和近期差评都没有明显变化。</div>'
+    return f"""<details class="watchbox"{' open' if alerts else ''}>
+  <summary>复评提醒 · 在库连载书轮转抽检：本轮 {w.get('checked', 0)}/{w.get('total', 0)} 本，异常 {len(alerts)} 本
+    <span class="sub">（只提醒、不自动下架；不想看可以直接忽略）</span></summary>
+  <div class="wbody">{inner}</div>
+</details>"""
+
+
+def recycle_card_html(i, e):
+    rid = str(e.get("id") or "")
+    meta = []
+    if e.get("authors"):
+        meta.append(esc("、".join(e["authors"])))
+    if e.get("episodes"):
+        meta.append(f'{esc(e["episodes"])} 话')
+    meta.append(f'抓取时：{"完结" if e.get("completed") else "连载"} · {esc(e.get("date") or "")}')
+    rating = e.get("rating") or {}
+    stats = (f'<div class="stats">抓取时 Ridi 评分 <b>{esc(rating.get("avg"))}</b> / 5（{esc(rating.get("count"))} 人）</div>'
+             if rating.get("count") else "")
+    badge = (f'<span class="badge v-wait">当时判定：{esc(e.get("verdict"))}</span>' if e.get("verdict") else "")
+    return f"""
+<article class="card arc" data-id="{esc(rid)}" data-v="archive">
+  <div class="head">
+    <div class="num">{i}</div>
+    <div>
+      <div class="tko">{esc(e.get('title_ko'))}<span class="id">#{esc(rid)}</span>{badge}</div>
+      <div class="sub">{' · '.join(meta)}</div>
+    </div>
+  </div>
+  {stats}
+  <div class="links"><a class="go" href="{esc(e.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a></div>
+  <div class="decide"><button class="btn keep" data-v="keep">保留（加回书库）</button></div>
+</article>"""
 
 
 def card_html(i, c, s):
@@ -417,6 +775,10 @@ def card_html(i, c, s):
         stats = '<div class="stats">Ridi 暂无评分</div>'
 
     old_flag = ' <span class="badge v-wait">老书/修订版</span>' if sig.get("old_reissue") else ""
+    alt_html = "".join(
+        f'<a class="go alt" href="{esc(x.get("url"))}" target="_blank" rel="noopener noreferrer">'
+        f'{"套装" if x.get("is_set") else "另一版本"}：{esc(x.get("title"))} ↗</a>'
+        for x in (c.get("alt_versions") or [])[:3])
     return f"""
 <article class="card" data-id="{esc(c.get('ridi_id'))}" data-v="{esc(v)}">
   <div class="head">
@@ -431,7 +793,7 @@ def card_html(i, c, s):
   {stats}
   <div class="why"><b>为什么是这个判定：</b>{esc(s.get('reason'))}</div>
   {ev_html}
-  <div class="links"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a></div>
+  <div class="links"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>{alt_html}</div>
   <div class="decide">
     <button class="btn keep" data-v="keep">保留</button>
     <button class="btn del" data-v="del">删除</button>
@@ -439,13 +801,40 @@ def card_html(i, c, s):
 </article>"""
 
 
-def build_review_html(src, screened, out_path):
+def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_info=None):
     cands = src.get("candidates", [])
     items = screened.get("items", [])
     rows = [(VERDICT_ORDER.get(s.get("verdict"), 9), c, s) for c, s in zip(cands, items)]
     rows.sort(key=lambda x: x[0])
     body = "".join(card_html(i, c, s) for i, (_, c, s) in enumerate(rows, 1))
     n = {k: sum(1 for _, _, s in rows if s.get("verdict") == k) for k in ("待定", "收", "优先收", "剔除")}
+    lib = lib or []
+    recycle = recycle or []
+    recycle_html = ""
+    if recycle:
+        rc = "".join(recycle_card_html(i, e) for i, e in enumerate(recycle, 1))
+        recycle_html = f"""<details class="recycle" id="recycle">
+  <summary>以前看过 / 删过的（回收站）· {len(recycle)} 本 <span class="sub">只记抓取时的快照（状态、评分不会自动更新）；想收回就点「保留」，会跟着导出进书库，不点就不用管</span></summary>
+  <div class="recycle-list">{rc}</div>
+</details>"""
+    else:
+        recycle_html = ('<div class="recycle" id="recycle"><div class="sub" style="color:#8a97a6;font-size:13px">'
+                        '回收站：暂无（以后抓过又没进书库的书会留在这里，随时能找回）</div></div>')
+    # 导出用的候选精简数据（给审核页里的 JS 生成新书条目；回收站里的书也在内）
+    cand_payload = [{
+        "id": c.get("ridi_id") or c.get("id"), "title_ko": c.get("title_ko", ""),
+        "completed": bool(c.get("completed")), "url": c.get("url", ""),
+        "platforms": c.get("platforms") or ["RidiBooks"],
+        "urls": c.get("urls") or ([c.get("url")] if c.get("url") else []),
+    } for c in cands]
+    for e in recycle:
+        rid = str(e.get("id") or "")
+        u = e.get("url") or ""
+        cand_payload.append({"id": rid, "title_ko": e.get("title_ko", ""),
+                             "completed": bool(e.get("completed")), "url": u,
+                             "platforms": ["RidiBooks"], "urls": ([u] if u else [])})
+    lib_json = json.dumps(lib, ensure_ascii=False).replace("</", "<\\/")
+    cand_json = json.dumps(cand_payload, ensure_ascii=False).replace("</", "<\\/")
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -458,7 +847,8 @@ def build_review_html(src, screened, out_path):
 <div class="wrap">
 <h1>候选审核页</h1>
 <p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>，点蓝色「Ridi 直达 ↗」看原站，再点「保留 / 删除」；没把握就空着（空着=先不动）。</p>
-<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。底部点「复制删除名单」把结果整行发出来即可。</div>
+<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
+{watch_html(watch_info)}
 <div class="chips" id="chips">
   <button class="chip on" data-f="all">全部 ({len(rows)})</button>
   <button class="chip" data-f="wait">待定 ({n['待定']})</button>
@@ -467,14 +857,21 @@ def build_review_html(src, screened, out_path):
   <button class="chip" data-f="undecided">还没标的</button>
   <button class="chip" data-f="del">已标删除</button>
 </div>
+<div id="cands">
 {body}
+</div>
+{recycle_html}
 </div>
 <div class="bar"><div class="in">
   <span>已标删除 <b id="cnt">0</b> 本</span>
   <span id="ids"></span>
+  <button id="bulkkeep">批量保留「收/优先收」</button>
+  <button id="export">导出书库（books.json + books.js）</button>
   <button id="copy">复制删除名单</button>
   <button id="clr">清空标记</button>
 </div></div>
+<script id="lib-json" type="application/json">{lib_json}</script>
+<script id="cand-json" type="application/json">{cand_json}</script>
 {SCRIPT}
 </body>
 </html>"""
@@ -488,10 +885,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--count", type=int, default=30, help="本次抓多少本【新】候选（默认 30）")
     ap.add_argument("--period", default="WEEKLY", choices=["DAILY", "WEEKLY", "MONTHLY"])
+    ap.add_argument("--status", default="completed", choices=["completed", "any"],
+                    help="completed=只抓已完结（默认，剧情定型不会后续翻车）；any=连载中也抓")
     ap.add_argument("--offset", type=int, default=0, help="从榜单第几本开始看（默认 0）")
     ap.add_argument("--books", default="books.json", help="现有书库，已收录的书跳过")
     ap.add_argument("--seen", default="screen/seen_ids.json", help="已抓过的书号记录，跳过")
-    ap.add_argument("--review-pages", type=int, default=2, help="每本抓几页低分评论（每页 20 条）")
+    ap.add_argument("--review-pages", type=int, default=2, help="每本抓几页低分评论（每页 20 条，默认 2 页=40 条）")
+    ap.add_argument("--review-weak-pages", type=int, default=5,
+                    help="评分人数 <80 的书，低分评论最多抓几页（默认 5 页=100 条，抓完为止）")
+    ap.add_argument("--review-recent-pages", type=int, default=1,
+                    help="每本另抓几页最新评论（sort=recent，每页 20 条，默认 1 页）")
+    ap.add_argument("--watch-batch", type=int, default=10,
+                    help="每轮复评抽检几本在库连载书（只提醒不改库；0=关闭抽检，默认 10）")
     ap.add_argument("--rules", default="screen/filter_rules.mjs")
     ap.add_argument("--out", default="review.html")
     a = ap.parse_args()
@@ -518,8 +923,29 @@ def main():
     print("[rules]", (r.stdout or "").strip().splitlines()[-1] if r.stdout.strip() else "ok")
     screened = json.loads(scr_path.read_text(encoding="utf-8"))
 
-    # ③ 审核页
-    build_review_html(src, screened, a.out)
+    # ③ 审核页（把现有书库嵌进去，审完可直接导出新的 books.json / books.js）
+    lib = []
+    try:
+        p = Path(a.books)
+        if p.exists():
+            lib = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[warn] 读取现有书库失败，导出会把书库当空: {e}")
+
+    # ④ 候选档案（回收站）+ 在库连载书轮转抽检（复评提醒），都写回同一个 seen_ids.json，由工作流自动 commit
+    state = load_state(a.seen)
+    archive_candidates(state, src["candidates"], screened.get("items", []))
+    cur_ids = [c.get("ridi_id") for c in src["candidates"]]
+    recycle = recycle_list(state, lib, cur_ids)
+    watch_info = None
+    if a.watch_batch > 0:
+        try:
+            watch_info = watch_scan(a, state, lib, batch=a.watch_batch)
+        except Exception as e:
+            print(f"[warn] 复评抽检失败（不影响审核页）: {e}")
+    save_state(a.seen, state)
+    print(f"[archive] 候选档案共 {len(state.get('archive') or {})} 本；回收站可找回 {len(recycle)} 本")
+    build_review_html(src, screened, a.out, lib, recycle=recycle, watch_info=watch_info)
 
 
 if __name__ == "__main__":
