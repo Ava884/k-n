@@ -116,22 +116,53 @@ def author_in(authors, names):
 
 
 def title_close(a, b):
-    """两边书名算不算「同一个名字」：相同，或一方比另一方只多 ≤4 个字（웹툰 / 단행본 / 외전 这类尾巴）。
+    """两边书名算不算「同一个名字」：去掉版本标记后相同，或一方比另一方只多 ≤4 个字（웹툰 / 외전 这类尾巴）。
        只拿来滤掉搜索顺带带出来的无关作品；预勾选仍然要书名、作者都严格对上。"""
-    x, y = norm_title(a), norm_title(b)
+    x, y = norm_title(strip_edition_tags(a)), norm_title(strip_edition_tags(b))
     short, long_ = sorted((x, y), key=len)
     return len(short) >= 4 and short in long_ and len(long_) - len(short) <= 4
+
+
+# 搜索结果里同一本书常有好几个上架版本，标题里带这种标记：
+#   [단행본] = 单行本（电子书 / 纸质书版，是衍生，不是小说连载页）   [독점] = Naver 独家连载版（就是小说本身）
+#   [완결] [연재] [세트] [합본] [개정판] 也只是版本标记，不影响书名
+EDITION_TAG_RE = re.compile(r"[\[\(（【]\s*(단행본|독점|완결|연재|개정판|개정|합본|세트|무료|신간)\s*[\]\)）】]")
+
+
+def strip_edition_tags(t):
+    """去掉标题里的版本标记，剩下的才是书名本身。"""
+    return EDITION_TAG_RE.sub(" ", str(t or ""))
+
+
+def same_title(a, b):
+    return norm_title(strip_edition_tags(a)) == norm_title(strip_edition_tags(b))
+
+
+def edition_kind(raw_title, author=""):
+    """这条搜索结果是小说连载本身（novel）、单行本（book）还是漫画改编（webtoon）：
+       署名里有 그림 / 웹툰 / 작화 的是漫画版（例如网漫的单行本 '웹툰·그림 O / 원작 X'），标题带 [단행본] 的是单行本，其余当小说。"""
+    if re.search(r"그림|웹툰|작화", str(author or "")):
+        return "webtoon"
+    if "단행본" in str(raw_title or ""):
+        return "book"
+    return "novel"
+
+
+def hit_flags(raw_title, title, author, authors):
+    """(书名相同, 作者对得上)：exact = 两者都成立。"""
+    return same_title(raw_title, title), author_in(authors, author)
 
 
 KAKAO_HDRS = {"Origin": "https://page.kakao.com", "Referer": "https://page.kakao.com/"}
 NAVER_SEARCH = "https://series.naver.com/search/search.series?t=novel&q={q}"
 KAKAO_SEARCH = "https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=0&size=10"
 KAKAO_KIND = {"웹소설": "novel", "웹툰": "webtoon", "책": "book"}
-KAKAO_DERIV = {"webtoon": "漫画", "book": "韩版电子书"}
+DERIV_NAME = {"webtoon": "漫画", "book": "韩版电子书"}
 
 
 def match_naver(title, authors):
-    """Naver Series 搜索同名小说 → [{platform,url,title,author,kind,exact}]；exact = 书名相同且作者对得上。"""
+    """Naver Series 搜索同名小说 → [{platform,url,title,author,kind,exact,tmatch,amatch}]。
+       kind: novel = 小说连载页（可当其它平台链接）/ book = 单行本 / webtoon = 漫画版；exact = 书名相同且作者对得上。"""
     page = plain_get(NAVER_SEARCH.format(q=urllib.parse.quote(title)))
     hits = []
     for block in re.findall(r"<li[^>]*>([\s\S]*?)</li>", page):
@@ -143,9 +174,10 @@ def match_naver(title, authors):
         ha = html.unescape(re.sub(r"<[^>]+>", "", au.group(1))).strip() if au else ""
         if not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
             continue
-        exact = bool(ht) and norm_title(ht) == norm_title(title) and author_in(authors, ha)
+        tmatch, amatch = hit_flags(ht, title, ha, authors)
         hits.append({"platform": "NaverSeries", "url": f"https://series.naver.com/novel/detail.series?productNo={m.group(1)}",
-                     "title": ht, "author": ha, "kind": "novel", "exact": exact})
+                     "title": ht, "author": ha, "kind": edition_kind(ht, ha), "exact": tmatch and amatch,
+                     "tmatch": tmatch, "amatch": amatch})
     return hits
 
 
@@ -160,9 +192,14 @@ def match_kakao(title, authors):
         ht, ha = str(it.get("title") or "").strip(), str(it.get("authors") or "").strip()
         if not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
             continue
-        exact = bool(ht) and norm_title(ht) == norm_title(title) and author_in(authors, ha)
+        # Kakao 把单行本也放在 웹소설 类目里卖，标题带 [단행본]；책 类目里署名有 그림 / 웹툰 的其实是漫画的单行本
+        if kind == "novel":
+            kind = edition_kind(ht, ha)
+        elif kind == "book" and edition_kind(ht, ha) == "webtoon":
+            kind = "webtoon"
+        tmatch, amatch = hit_flags(ht, title, ha, authors)
         hits.append({"platform": "KakaoPage", "kind": kind, "url": f"https://page.kakao.com/content/{it['series_id']}",
-                     "title": ht, "author": ha, "exact": exact})
+                     "title": ht, "author": ha, "exact": tmatch and amatch, "tmatch": tmatch, "amatch": amatch})
     return hits
 
 
@@ -193,6 +230,20 @@ def load_zh_hints(here):
         return {str(k): str(v) for k, v in json.loads(p.read_text(encoding="utf-8")).items() if v}
     except Exception as e:
         print(f"[warn] zh_hints.json 读不出来，当作没有预填: {e}")
+        return {}
+
+
+def load_vocab(here):
+    """飞书字段选项词表 screen/vocab.json（Sync from Feishu 生成）：
+       {derivatives:[…], platforms:[…], platform_hosts:{平台:[域名…]}}。飞书里加了选项，同步一次这里就跟着变；没有文件就当空。"""
+    p = Path(here) / "vocab.json"
+    if not p.exists():
+        return {}
+    try:
+        j = json.loads(p.read_text(encoding="utf-8"))
+        return j if isinstance(j, dict) else {}
+    except Exception as e:
+        print(f"[warn] vocab.json 读不出来，当作没有词表: {e}")
         return {}
 
 
@@ -609,47 +660,88 @@ CSS = """
 :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--txt:#1c2430;--sub:#5c6b7a;--blue:#1663d9;--red:#c62828;--green:#1b7f4b;--amber:#9a6700;}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;padding-bottom:96px}
-.wrap{max-width:900px;margin:0 auto;padding:20px 14px 10px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 10px}
 h1{font-size:22px;margin:0 0 6px}
 .lead{color:var(--sub);font-size:14px;margin:0 0 14px}
 .tip{background:#fff8e6;border:1px solid #f3dfae;border-radius:8px;padding:10px 12px;font-size:13px;color:#66511a;margin-bottom:14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:#334}
 .chip.on{background:#1c2430;color:#fff;border-color:#1c2430}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px}
 .card.mark-del{border-color:#e3a5a5;background:#fff7f7}
 .card.mark-keep{border-color:#a9d6bb;background:#f5fbf7}
-.head{display:flex;gap:10px;align-items:flex-start}
-.num{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:#e8edf4;color:#42526e;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
-.tko{font-size:17px;font-weight:700}
-.sub{color:var(--sub);font-size:13px;margin-top:1px}
+/* 卡片头：序号 | 书名 + 元信息 | 右侧一列（评分 → Ridi 直达 + 保留 / 删除）。按钮放最上面，一进来就能点 */
+.head{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start}
+.num{width:26px;height:26px;border-radius:50%;background:#e8edf4;color:#42526e;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.tko{font-size:17px;font-weight:700;line-height:1.45}
+.sub{color:var(--sub);font-size:13px;margin-top:2px}
 .id{font-weight:400;color:#8a97a6;font-size:12px;margin-left:4px}
 .badge{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .v-wait{background:#fff1d6;color:#8a5a00}
 .v-keep{background:#e6f6ec;color:#1b6b41}
 .v-drop{background:#fdecec;color:#b3261e}
-.stats{font-size:13px;color:#334;padding-left:36px}
-.why{font-size:13px;color:#3d4b5c;background:#f4f6f9;border-radius:6px;padding:8px 10px;margin:8px 0 8px}
-.why b{color:#1c2430}
-.ev{font-size:12.5px;color:#4a5a6a;background:#fbfbfc;border:1px dashed #e1e6ec;border-radius:6px;padding:6px 10px;margin:0 0 10px}
-.ev div{margin:1px 0}
-.ev .k{color:#8a97a6}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-a.go{color:var(--blue);text-decoration:underline;font-weight:600;font-size:14px;background:#eef4ff;border:1px solid #cbdcff;border-radius:6px;padding:5px 11px}
-a.go.alt{color:#42526e;background:#f3f4f6;border-color:#d8dde3;font-weight:500;font-size:13px}
-a.go:visited{color:#5b3fc4}
+.hs{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px}
+.stats{font-size:13px;color:#334;white-space:nowrap}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+a.go{color:var(--blue);text-decoration:none;font-weight:600;font-size:13px;background:#eef4ff;border:1px solid #cbdcff;border-radius:7px;padding:6px 11px;white-space:nowrap}
+a.go.alt{color:#42526e;background:#f3f4f6;border-color:#d8dde3;font-weight:500}
+a.go:visited{color:var(--blue)}
+a.go.alt:visited{color:#42526e}
 .decide{display:flex;gap:8px}
-.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 16px;font-size:14px;cursor:pointer}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 16px;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn.keep{border-color:#9fc3a8;color:var(--green)}
+.btn.del{border-color:#e6bcbc;color:var(--red)}
 .btn.keep.on{background:var(--green);border-color:var(--green);color:#fff}
 .btn.del.on{background:var(--red);border-color:var(--red);color:#fff}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 14px;font-size:14px}
-.bar .in{max-width:900px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.why{font-size:13px;color:#3d4b5c;background:#f4f6f9;border-radius:6px;padding:8px 10px;margin:10px 0 8px}
+.why b{color:#1c2430}
+/* 评论证据默认折叠：判定理由一行就够看，想细看再展开，卡片短一大截 */
+details.evd{margin:0 0 8px}
+details.evd summary{cursor:pointer;font-size:12.5px;color:var(--sub);user-select:none}
+details.evd summary:hover{color:var(--blue)}
+details.evd .ev{margin-top:6px}
+.ev{font-size:12.5px;color:#4a5a6a;background:#fbfbfc;border:1px dashed #e1e6ec;border-radius:6px;padding:6px 10px}
+.ev div{margin:1px 0}
+.ev .k{color:#8a97a6}
+.alt-links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+/* 填写区：三列对齐 —— 标签 | 勾选项（自动换行） | 手填框。窄屏时手填框挪到勾选项下面 */
+.form{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.frow,.zhrow{display:grid;grid-template-columns:4.6em minmax(0,1fr) 240px;gap:6px 12px;align-items:start;margin:6px 0;font-size:13px;color:var(--sub)}
+.zhrow{align-items:center}
+.frow .k,.zhrow .k{font-weight:600;color:#3d4b5c;padding-top:6px}
+.zhrow .k{padding-top:0}
+.zhrow .note{font-size:12px;color:#8a97a6}
+.zin{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:13px/1.4 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#fff;color:var(--txt)}
+.zin:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,99,217,.12)}
+.zin::placeholder{color:#9aa5b1}
+.zhin{font-size:14px;padding:7px 10px}
+.zhin.preset{border-style:dashed;color:#3d4b5c}
+.fopts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+/* 勾选项做成胶囊：勾上的变绿，一眼能看出哪些是默认勾上的 */
+.fopt{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;font-size:13px;color:#334;cursor:pointer;background:#fff;line-height:1.5;max-width:100%}
+.fopt:hover{border-color:#b9c3cf}
+.fopt:has(input:checked){border-color:#8fc29c;background:#eef8f1}
+.fopt input{margin:0;flex:none;accent-color:var(--green)}
+.fopt b{color:var(--txt);font-weight:600;white-space:nowrap}
+.fopt .sub{color:#8a97a6;font-size:12px}
+.fopt a.lk{color:var(--blue);text-decoration:none;font-weight:700}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+@media (max-width:820px){
+.head{grid-template-columns:26px minmax(0,1fr)}
+.hs{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start}
+.frow,.zhrow{grid-template-columns:4.6em minmax(0,1fr)}
+.frow .manual-links,.frow .manual-deriv,.zhrow .note{grid-column:2}
+}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 14px;font-size:14px;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
+.bar .in{max-width:1000px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar button{border:0;border-radius:7px;padding:7px 14px;font-size:14px;cursor:pointer}
 #copy{background:#4c8dff;color:#fff;font-weight:600}
 #export{background:#1b7f4b;color:#fff;font-weight:600}
 #bulkkeep{background:#2f3b4d;color:#fff}
-#clr{background:#3a4556;color:#fff}
-#ids{color:#ffd68a;font-family:Consolas,monospace;font-size:13px;max-width:100%;word-break:break-all}
+/* 「清空标记」会一键抹掉所有标记：挪到最右边、做成空心红字，离「导出」远一点 */
+#clr{background:transparent;color:#f3b3b3;border:1px solid #6b3a3a;margin-left:auto}
+#clr:hover{background:#3a1f1f}
+#ids{color:#ffd68a;font-family:Consolas,monospace;font-size:12.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .watchbox{background:#f4f7fb;border:1px solid #d5e0ef;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13.5px}
 .watchbox summary{cursor:pointer;font-weight:600;color:#2f4a6b}
 .watchbox summary .sub{font-weight:400;display:inline;margin-left:6px}
@@ -662,22 +754,6 @@ a.go:visited{color:#5b3fc4}
 .recycle-list{margin-top:10px}
 .card.arc{border-style:dashed;background:#fbfcfd}
 .card.arc .tko{font-size:16px}
-.zhrow{display:flex;align-items:center;gap:8px;padding-left:36px;margin:6px 0 4px;font-size:13px;color:var(--sub)}
-.zhrow .k{flex:none}
-.zhrow .note{font-size:12px;color:#8a97a6;flex:none}
-.zin{flex:1 1 100%;max-width:560px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:13px/1.4 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#fff;color:var(--txt)}
-.zin:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,99,217,.12)}
-.zin::placeholder{color:#9aa5b1}
-.zhin{font-size:14px}
-.zhin.preset{border-style:dashed;color:#3d4b5c}
-.frow{display:flex;align-items:flex-start;gap:8px;padding-left:36px;margin:4px 0;font-size:13px;color:var(--sub)}
-.frow .k{flex:none;padding-top:6px}
-.fopts{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.fopt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#334;cursor:pointer}
-.fopt input{margin:0;flex:none}
-.fopt b{color:var(--txt)}
-.fopt .sub{color:#8a97a6;font-size:12px}
-.fopt a.lk{color:var(--blue);text-decoration:none;font-weight:600}
 """
 
 SCRIPT = r"""
@@ -702,7 +778,8 @@ SCRIPT = r"""
     });
     mainCards.forEach(function(c){ if(st[c.dataset.id]==='del') del.push(c.dataset.id); });
     document.getElementById('cnt').textContent=del.length;
-    document.getElementById('ids').textContent=del.length? del.join(' 、 '):'';
+    var idsEl=document.getElementById('ids');
+    idsEl.textContent=del.length? del.join(' 、 '):''; idsEl.title=idsEl.textContent;  // 底栏只显示一截，鼠标悬停看完整名单
   }
   allCards.forEach(function(c){
     c.querySelectorAll('.btn').forEach(function(b){
@@ -824,13 +901,19 @@ SCRIPT = r"""
   function cleanUrl(u){ return String(u||'').replace(/^[《<（(【\[「"'`]+/, '').replace(/[》>）)】\]」"'`。.,，;；]+$/, ''); }
   function parseLinks(s){ return uniq(String(s||'').split(/[\s,，;；]+/).map(cleanUrl)).filter(function(u){ return /^https?:\/\//i.test(u); }); }
   // 链接 → [平台名, 规范链接]；和站点白名单同一口径（kakao / ridi / naver + 两家的分享短链），认不出的返回 null
+  // 其它平台按 screen/vocab.json 里的 platform_hosts（平台 → 域名）认：飞书加了新平台，在那里加一行就行
+  var HOSTS={}; try{ HOSTS=(JSON.parse(document.getElementById('vocab-json').textContent)||{}).platform_hosts||{}; }catch(e){ HOSTS={}; }
   function platOf(u){
-    var s=String(u||'').trim(), m;
+    var s=String(u||'').trim(), m, h, name, hs, i, d;
     if((m=/page\.kakao\.com\/content\/(\d+)/.exec(s))) return ['KakaoPage','https://page.kakao.com/content/'+m[1]];
     if((m=/ridibooks\.com\/(?:library\/)?books\/(\d+)/.exec(s))) return ['RidiBooks','https://ridibooks.com/books/'+m[1]];
     if((m=/series\.naver\.com\/[^\s#]*[?&]productNo=(\d+)/.exec(s))) return ['NaverSeries','https://series.naver.com/novel/detail.series?productNo='+m[1]];
     if(/^https?:\/\/link-page\.kakao\.com\//i.test(s)) return ['KakaoPage', s];
     if(/^https?:\/\/link\.ridi\.com\//i.test(s)) return ['RidiBooks', s];
+    if((m=/^https?:\/\/([^\/\s#?]+)/i.exec(s))){
+      h=m[1].toLowerCase();
+      for(name in HOSTS){ hs=HOSTS[name]||[]; for(i=0;i<hs.length;i++){ d=String(hs[i]||'').toLowerCase(); if(d&&(h===d||h.slice(-(d.length+1))==='.'+d)) return [name, s]; } }
+    }
     return null;
   }
   function todayLocal(){
@@ -1078,42 +1161,68 @@ def zh_row_html():
             'placeholder="填中文书名；多个用 / 分隔（第一个为主译名，其余为又名）"><span class="note"></span></div>')
 
 
+PLAT_SHORT = {"NaverSeries": "Naver", "KakaoPage": "KakaoPage", "RidiBooks": "Ridi"}
+
+
+def hit_link(h):
+    return (f'<a class="lk" href="{esc(h.get("url"))}" target="_blank" rel="noopener noreferrer" '
+            f'title="在新标签页打开 {esc(PLAT_SHORT.get(h.get("platform"), h.get("platform")))} 上的这个作品页">↗</a>')
+
+
 def form_rows(hits, deriv_options):
-    """审核卡上的填写区：其它平台（自动匹配到的同名作品 + 手动补链接）和衍生（勾选 + 手填）。
-       同名同作者的小说链接、同名同作者的网页漫画默认勾上；其余留给人工判断。"""
-    plats, derivs, taken = [], [], set()
+    """审核卡上的填写区：其它平台（自动匹配到的同名小说 + 手动补链接）和衍生（勾选 + 手填）。
+       同名同作者的小说链接默认勾上；单行本 → 韩版电子书、漫画改编 → 漫画，书名作者都对得上的也默认勾上；其余留给人工判断。
+       选项做成胶囊：和候选一样的内容（书名 / 作者）不再重复写，只标版本和有出入的地方。"""
+    plats, derivs = [], []
+    deriv_by_name = {}  # 同一种衍生只列一次；Naver / KakaoPage 都有时，优先展示作者对得上的那条
     for h in hits or []:
         kind = h.get("kind") or "novel"
         exact = bool(h.get("exact"))
-        who = esc(h.get("author") or "")
-        who = f"（{who}）" if who else ""
-        link = f'<a class="lk" href="{esc(h.get("url"))}" target="_blank" rel="noopener noreferrer">↗</a>'
+        # 旧档案里没有这两个标记：有 exact 的当成两个都成立
+        tmatch = bool(h.get("tmatch", exact))
+        amatch = bool(h.get("amatch", exact))
         if kind == "novel":
-            note = "同名同作者" if exact else "书名相同，作者不同，请核对"
+            if exact:
+                note = "同名同作者"
+            elif tmatch:
+                note = "书名相同，作者不同，请核对"
+            elif amatch:
+                note = "作者相同，书名略有出入，请核对"
+            else:
+                note = "书名相近，作者也不同，请核对"
+            extra = "" if tmatch else f' <span class="sub">{esc(h.get("title"))}</span>'
+            who = f'<span class="sub">（{esc(h.get("author"))}）</span>' if (h.get("author") and not amatch) else ""
             plats.append(f'<label class="fopt"><input type="checkbox" class="plat" data-url="{esc(h.get("url"))}"'
-                         f'{" checked" if exact else ""}> <b>{esc(h.get("platform"))}</b> {esc(h.get("title"))}{who}'
-                         f'<span class="sub">{note}</span> {link}</label>')
+                         f'{" checked" if exact else ""}> <b>{esc(h.get("platform"))}</b>{extra}{who}'
+                         f'<span class="sub">{note}</span> {hit_link(h)}</label>')
             continue
-        name = KAKAO_DERIV.get(kind, "漫画")
-        taken.add(name)
-        if kind == "webtoon" and exact:
-            note, on = f"同名同作者的网页漫画 → {name}", True
+        name = DERIV_NAME.get(kind, "漫画")
+        cur = deriv_by_name.get(name)
+        if cur is not None and not (exact and not cur.get("exact")):
+            continue
+        deriv_by_name[name] = h
+    for name, h in deriv_by_name.items():
+        kind, exact = h.get("kind") or "novel", bool(h.get("exact"))
+        plat = esc(PLAT_SHORT.get(h.get("platform"), h.get("platform")))
+        who = f'（{esc(h.get("author"))}）' if (h.get("author") and not exact) else ""
+        if kind == "webtoon":
+            sub = f"{plat} 漫画版" + ("" if exact else f"{who} · 署名和原著作者对不上，请核对")
+            on = exact
         elif kind == "book":
-            note, on = "同名书籍（电子书 / 有声书），请核对", False
+            sub = f"{plat} 单行本" + ("" if exact else f"{who} · 作者不同，请核对")
+            on = exact
         else:
-            note, on = "书名相同，作者不同，请核对", False
+            sub, on = f"{who} · 书名相同，作者不同，请核对", False
         derivs.append(f'<label class="fopt"><input type="checkbox" class="deriv" data-name="{esc(name)}"'
-                      f'{" checked" if on else ""}> <b>{esc(name)}</b> {esc(h.get("title"))}{who}'
-                      f'<span class="sub">{note}</span> {link}</label>')
+                      f'{" checked" if on else ""}> <b>{esc(name)}</b><span class="sub">{sub}</span> {hit_link(h)}</label>')
     for name in deriv_options:
-        if name not in taken:
-            derivs.append(f'<label class="fopt"><input type="checkbox" class="deriv" data-name="{esc(name)}"> {esc(name)}</label>')
+        if name not in deriv_by_name:
+            derivs.append(f'<label class="fopt"><input type="checkbox" class="deriv" data-name="{esc(name)}"> <b>{esc(name)}</b></label>')
     return (
-        '<div class="frow"><span class="k">其它平台</span><div class="fopts">' + "".join(plats)
-        + '<input class="zin manual-links" autocomplete="off" placeholder="手动补链接（KakaoPage / Naver / Ridi，可多个，空格分隔）">'
-        + '</div></div>'
-        '<div class="frow"><span class="k">衍生</span><div class="fopts">' + "".join(derivs)
-        + '<input class="zin manual-deriv" autocomplete="off" placeholder="其它衍生（可多个，用 / 分隔）"></div></div>')
+        '<div class="frow"><span class="k">其它平台</span><div class="fopts">' + "".join(plats) + '</div>'
+        '<input class="zin manual-links" autocomplete="off" placeholder="手动补链接（可多个，空格分隔）"></div>'
+        '<div class="frow"><span class="k">衍生</span><div class="fopts">' + "".join(derivs) + '</div>'
+        '<input class="zin manual-deriv" autocomplete="off" placeholder="其它衍生（多个用 / 分隔）"></div>')
 
 
 def recycle_card_html(i, e, deriv_options=()):
@@ -1137,11 +1246,12 @@ def recycle_card_html(i, e, deriv_options=()):
       <div class="tko">{esc(e.get('title_ko'))}<span class="id">#{esc(rid)}</span>{badge}</div>
       <div class="sub">{' · '.join(meta)}</div>
     </div>
+    <div class="hs">{stats}
+      <div class="acts"><a class="go" href="{esc(e.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>
+        <div class="decide"><button class="btn keep" data-v="keep">保留（加回书库）</button></div></div>
+    </div>
   </div>
-  {stats}
-  <div class="links"><a class="go" href="{esc(e.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a></div>
-  {zh_row_html()}{rows}
-  <div class="decide"><button class="btn keep" data-v="keep">保留（加回书库）</button></div>
+  <div class="form">{zh_row_html()}{rows}</div>
 </article>"""
 
 
@@ -1156,9 +1266,6 @@ def card_html(i, c, s, deriv_options=()):
     for tag, key in (("文笔", "writingHits"), ("套路", "clicheHits"), ("更新", "updateHits")):
         for line in (q.get(key) or [])[:3]:
             hits.append(f'<div><span class="k">{tag}</span> {esc(line)}</div>')
-    ev_html = ""
-    if evidence or hits:
-        ev_html = '<div class="ev">' + "".join(f'<div><span class="k">命中</span> {esc(x)}</div>' for x in evidence[:4]) + "".join(hits) + "</div>"
 
     meta_bits = []
     if c.get("authors"):
@@ -1184,10 +1291,18 @@ def card_html(i, c, s, deriv_options=()):
     old_flag = ' <span class="badge v-wait">老书/修订版</span>' if sig.get("old_reissue") else ""
     if c.get("prev_verdict"):
         old_flag += f' <span class="badge v-wait">重审 · 上次判定 {esc(c["prev_verdict"])}</span>'
-    alt_html = "".join(
+    alts = (c.get("alt_versions") or [])[:3]
+    alt_html = ('<div class="alt-links">' + "".join(
         f'<a class="go alt" href="{esc(x.get("url"))}" target="_blank" rel="noopener noreferrer">'
-        f'{"套装" if x.get("is_set") else "另一版本"}：{esc(x.get("title"))} ↗</a>'
-        for x in (c.get("alt_versions") or [])[:3])
+        f'{"套装" if x.get("is_set") else "另一版本"}：{esc(x.get("title"))} ↗</a>' for x in alts) + "</div>") if alts else ""
+    # 评论证据默认折叠：判定理由一行就够看，想细看再展开
+    ev_html = ""
+    if evidence or hits:
+        ev_html = (f'<details class="evd"><summary>评论证据 {len(evidence) + len(hits)} 条（点开看原文）</summary><div class="ev">'
+                   + "".join(f'<div><span class="k">命中</span> {esc(x)}</div>' for x in evidence[:4]) + "".join(hits)
+                   + "</div></details>")
+    decide = ('<div class="decide"><button class="btn keep" data-v="keep">保留</button>'
+              '<button class="btn del" data-v="del">删除</button></div>')
     return f"""
 <article class="card" data-id="{esc(c.get('ridi_id'))}" data-v="{esc(v)}">
   <div class="head">
@@ -1198,16 +1313,16 @@ def card_html(i, c, s, deriv_options=()):
       </div>
       <div class="sub">{' · '.join(meta_bits)}</div>
     </div>
+    <div class="hs">
+      {stats}
+      <div class="acts"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>{decide}</div>
+    </div>
   </div>
-  {stats}
+  {alt_html}
   <div class="why"><b>为什么是这个判定：</b>{esc(s.get('reason'))}</div>
   {ev_html}
-  <div class="links"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>{alt_html}</div>
-  {zh_row_html()}{rows}
-  <div class="decide">
-    <button class="btn keep" data-v="keep">保留</button>
-    <button class="btn del" data-v="del">删除</button>
-  </div>
+  <div class="form">{zh_row_html()}{rows}</div>
+  <div class="foot">{decide}</div>
 </article>"""
 
 
@@ -1219,13 +1334,25 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
     n = {k: sum(1 for _, _, s in rows if s.get("verdict") == k) for k in ("待定", "收", "优先收", "剔除")}
     lib = lib or []
     recycle = recycle or []
-    # 衍生勾选项 = 书库里出现过的衍生类型（按出现次数排序），和飞书表里的选项保持一致
+    # 衍生勾选项以飞书表的字段选项为准（screen/vocab.json，Sync from Feishu 生成；飞书里加了选项、同步一次就跟着变），
+    # 再补上书库里出现过、但飞书选项里没有的（按出现次数），免得旧条目用过的选项没地方勾
     freq = {}
     for b in lib:
         for d in b.get("derivatives") or []:
             if d:
                 freq[d] = freq.get(d, 0) + 1
-    deriv_options = [d for d, _ in sorted(freq.items(), key=lambda kv: (-kv[1], kv[0]))]
+    vocab = load_vocab(Path(__file__).resolve().parent)
+    deriv_options = [str(d).strip() for d in (vocab.get("derivatives") or []) if str(d).strip()]
+    n_feishu = len(deriv_options)
+    for d, _ in sorted(freq.items(), key=lambda kv: (-kv[1], kv[0])):
+        if d not in deriv_options:
+            deriv_options.append(d)
+    if n_feishu:
+        print(f"[vocab] 衍生选项 {n_feishu} 个来自飞书字段（{vocab.get('updated_at') or '更新时间未知'} 同步）"
+              + (f"，书库里另有 {len(deriv_options) - n_feishu} 个飞书没有的也一并列出" if len(deriv_options) > n_feishu else ""))
+    else:
+        print(f"[vocab] 没有飞书字段词表 screen/vocab.json（跑一次 Sync from Feishu 就会有），"
+              f"衍生选项取自书库里出现过的 {len(deriv_options)} 个")
     body = "".join(card_html(i, c, s, deriv_options) for i, (_, c, s) in enumerate(rows, 1))
     recycle_html = ""
     if recycle:
@@ -1266,6 +1393,8 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
         if rid not in zh_map and e.get("zh"):
             zh_map[rid] = {"zh": e["zh"], "src": "manual"}
     zh_json = embed(zh_map)
+    # 平台 → 链接域名（vocab.json 的 platform_hosts）：页面脚本靠它认「手动补链接」里填的是哪个平台
+    vocab_json = embed({"platform_hosts": vocab.get("platform_hosts") or {}})
     empty_tip = ('' if rows else
                  '<div class="tip"><b>本轮没有新候选：</b>榜单范围里的书都已收录或已抓过。'
                  '想继续找，换 period=DAILY / MONTHLY，或把 offset 往后翻再跑；'
@@ -1282,7 +1411,7 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 <body>
 <div class="wrap">
 <h1>候选审核页</h1>
-<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>，点蓝色「Ridi 直达 ↗」看原站，核对「中文译名 / 其它平台 / 衍生」（已尽量预填，虚线框 = 参考译名），再点「保留 / 删除」；没把握就空着（空着=先不动）。</p>
+<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>。每张卡：先看标题和判定理由，点「Ridi 直达 ↗」看原站，核对「中文译名 / 其它平台 / 衍生」（已尽量预填：虚线框 = 参考译名，绿色胶囊 = 默认勾上，点一下取消；写「请核对」的是程序没把握的），最后点右上角「保留 / 删除」；评论证据默认折叠，想细看再点开；没把握就空着（空着=先不动）。</p>
 {empty_tip}<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书连同你核对过的中文译名、其它平台链接、衍生并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
 {watch_html(watch_info)}
 <div class="chips" id="chips">
@@ -1310,6 +1439,7 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 <script id="lib-json" type="application/json">{lib_json}</script>
 <script id="cand-json" type="application/json">{cand_json}</script>
 <script id="zh-json" type="application/json">{zh_json}</script>
+<script id="vocab-json" type="application/json">{vocab_json}</script>
 {SCRIPT}
 </body>
 </html>"""
