@@ -642,5 +642,1911 @@
     "submitted_at": "2026-12-23T11:04:22.000Z",
     "updated_at": "2026-12-23T14:00:06.537Z",
     "feedbacks": []
+  },
+  {
+    "id": "b023",
+    "title_ko": "백작가의 망나니가 되었다",
+    "title_zh": "成为伯爵家的混混",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/875103701",
+    "urls": [
+      "https://ridibooks.com/books/875103701",
+      "https://series.naver.com/novel/detail.series?productNo=3522708"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b024",
+    "title_ko": "공작님, 회개해주세요!",
+    "title_zh": "公爵大人，请忏悔！",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3403000004",
+    "urls": [
+      "https://ridibooks.com/books/3403000004"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b025",
+    "title_ko": "세상만 구하고 은퇴하겠습니다",
+    "title_zh": "拯救世界后就退休",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1534129159",
+    "urls": [
+      "https://ridibooks.com/books/1534129159"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b026",
+    "title_ko": "어느 날, 탑이 무너지기 시작했다",
+    "title_zh": "某一天，塔开始崩塌了",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6223000001",
+    "urls": [
+      "https://ridibooks.com/books/6223000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b027",
+    "title_ko": "심장을 꿰뚫은 독니",
+    "title_zh": "贯穿心脏的毒牙",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2008032340",
+    "urls": [
+      "https://ridibooks.com/books/2008032340"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b028",
+    "title_ko": "착한 일을 하면 복을 받음¿",
+    "title_zh": "做好事就有回报¿",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5561000001",
+    "urls": [
+      "https://ridibooks.com/books/5561000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b029",
+    "title_ko": "영광의 해일로",
+    "title_zh": "荣光的海路",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425316663",
+    "urls": [
+      "https://ridibooks.com/books/425316663"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b030",
+    "title_ko": "서브 남주가 파업하면 생기는 일",
+    "title_zh": "副男主罢工后会发生什么",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425193499",
+    "urls": [
+      "https://ridibooks.com/books/425193499"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b031",
+    "title_ko": "B급 공무원과 말랑한 비상식량",
+    "title_zh": "B级公务员和柔软的应急粮食",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3403006104",
+    "urls": [
+      "https://ridibooks.com/books/3403006104"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b032",
+    "title_ko": "회빙환 같은데 장르를 짐작할 수 없다",
+    "title_zh": "像回冰换却猜不透类型",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5560000001",
+    "urls": [
+      "https://ridibooks.com/books/5560000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b033",
+    "title_ko": "아포칼립스의 좀비가 사는 법",
+    "title_zh": "末日丧尸的生存法则",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2378057845",
+    "urls": [
+      "https://ridibooks.com/books/2378057845"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b034",
+    "title_ko": "저승의 왕위를 계승했다",
+    "title_zh": "继承了阴间的王位",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2378044065",
+    "urls": [
+      "https://ridibooks.com/books/2378044065"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b035",
+    "title_ko": "마법소녀였는데, 퇴마합니다!",
+    "title_zh": "曾是魔法少女，现在改行退魔了！",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2378062014",
+    "urls": [
+      "https://ridibooks.com/books/2378062014"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b036",
+    "title_ko": "주인공이 컨셉충이면 곤란한가요",
+    "title_zh": "主角太爱立人设很困扰吗",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2065106996",
+    "urls": [
+      "https://ridibooks.com/books/2065106996"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b037",
+    "title_ko": "이세계 마법사가 농사를 잘 지음",
+    "title_zh": "异世界魔法师很会种地",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425519472",
+    "urls": [
+      "https://ridibooks.com/books/425519472"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b038",
+    "title_ko": "리더(Reader)-읽는 자",
+    "title_zh": "读者（Reader）：阅读之人",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/48532121",
+    "urls": [
+      "https://page.kakao.com/content/48532121"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b039",
+    "title_ko": "재벌 3세 천재 배우가 되었다",
+    "title_zh": "成了财阀三代天才演员",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425282947",
+    "urls": [
+      "https://ridibooks.com/books/425282947"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b040",
+    "title_ko": "아이돌 세계관에 갇힘",
+    "title_zh": "被困在偶像世界观里",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6055000001",
+    "urls": [
+      "https://ridibooks.com/books/6055000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b041",
+    "title_ko": "어두운 바다의 등불이 되어",
+    "title_zh": "成为黑暗之海的灯火",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425270925",
+    "urls": [
+      "https://ridibooks.com/books/425270925"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b042",
+    "title_ko": "답은 정해졌고 넌 데뷔만 해",
+    "title_zh": "答案已经定了，你只管出道",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3885043768",
+    "urls": [
+      "https://ridibooks.com/books/3885043768"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b043",
+    "title_ko": "왕좌를 베는 검이 되겠습니다",
+    "title_zh": "我愿成为斩断王座的剑",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2877019547",
+    "urls": [
+      "https://ridibooks.com/books/2877019547"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b044",
+    "title_ko": "악역 소장은 육아 중!",
+    "title_zh": "反派所长正在带娃！",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6176000001",
+    "urls": [
+      "https://ridibooks.com/books/6176000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b045",
+    "title_ko": "불행을 몰고 오는 천재 배우",
+    "title_zh": "带来不幸的天才演员",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/60240272",
+    "urls": [
+      "https://page.kakao.com/content/60240272"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b046",
+    "title_ko": "전생하고 보니 크툴루",
+    "title_zh": "转生后成了克苏鲁",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425201720",
+    "urls": [
+      "https://ridibooks.com/books/425201720"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b047",
+    "title_ko": "금손 아빠가 되었다",
+    "title_zh": "成为巧手爸爸",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/4402003869",
+    "urls": [
+      "https://ridibooks.com/books/4402003869"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b048",
+    "title_ko": "컬트 타운 매뉴얼",
+    "title_zh": "邪教小镇手册",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6030000202",
+    "urls": [
+      "https://ridibooks.com/books/6030000202"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b049",
+    "title_ko": "무능한 마법사의 무한회귀",
+    "title_zh": "无能魔法师的无限回归",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1561014106",
+    "urls": [
+      "https://ridibooks.com/books/1561014106"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b050",
+    "title_ko": "플레이어가 접속했습니다",
+    "title_zh": "玩家已登录",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6291000001",
+    "urls": [
+      "https://ridibooks.com/books/6291000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b051",
+    "title_ko": "번아웃 헌터 생존기",
+    "title_zh": "倦怠期猎人生存记",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3076030043",
+    "urls": [
+      "https://ridibooks.com/books/3076030043"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b052",
+    "title_ko": "이 소설은 내 소설이 아니다",
+    "title_zh": "这本小说不是我写的小说",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3403005388",
+    "urls": [
+      "https://ridibooks.com/books/3403005388"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b053",
+    "title_ko": "산적왕이 되고 싶다곤 안 했다",
+    "title_zh": "我可没说想当山贼王",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5677000001",
+    "urls": [
+      "https://ridibooks.com/books/5677000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b054",
+    "title_ko": "정신 못 차리고 하극상",
+    "title_zh": "神志不清的下克上",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5991000001",
+    "urls": [
+      "https://ridibooks.com/books/5991000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b055",
+    "title_ko": "망한 가문의 마법사로 살아남기",
+    "title_zh": "作为没落家族的魔法师活下去",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6294000001",
+    "urls": [
+      "https://ridibooks.com/books/6294000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b056",
+    "title_ko": "리레볼루션(RE:REVOLUTION)",
+    "title_zh": "再革命（RE:REVOLUTION）",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3372018790",
+    "urls": [
+      "https://ridibooks.com/books/3372018790"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b057",
+    "title_ko": "마법을 품다",
+    "title_zh": "怀抱魔法",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage",
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/64279161",
+    "urls": [
+      "https://page.kakao.com/content/64279161",
+      "https://ridibooks.com/books/1377132948"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b058",
+    "title_ko": "마존현세강림기",
+    "title_zh": "魔尊现世降临记",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/48741446",
+    "urls": [
+      "https://page.kakao.com/content/48741446"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b059",
+    "title_ko": "올 힘 마법사",
+    "title_zh": "全点力量魔法师",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/53324661",
+    "urls": [
+      "https://page.kakao.com/content/53324661"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b060",
+    "title_ko": "독식하는 재벌 3세",
+    "title_zh": "独占一切的财阀三世",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/62060570",
+    "urls": [
+      "https://page.kakao.com/content/62060570"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b061",
+    "title_ko": "나는 될놈이다",
+    "title_zh": "我是能成事的人",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/49944289",
+    "urls": [
+      "https://page.kakao.com/content/49944289"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b062",
+    "title_ko": "던전 & 커맨더",
+    "title_zh": "地下城与指挥官",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage",
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/48445310",
+    "urls": [
+      "https://page.kakao.com/content/48445310",
+      "https://ridibooks.com/books/1377169949"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b063",
+    "title_ko": "밥만 먹고 레벨업",
+    "title_zh": "只吃饭就能升级",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/50775356",
+    "urls": [
+      "https://page.kakao.com/content/50775356"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b064",
+    "title_ko": "해골병사는 던전을 지키지 못했다",
+    "title_zh": "骷髅士兵守不住地下城",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/49751081",
+    "urls": [
+      "https://page.kakao.com/content/49751081"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b065",
+    "title_ko": "왕자가 친구를 사귀는 방법",
+    "title_zh": "王子交朋友的方法",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3403004562",
+    "urls": [
+      "https://ridibooks.com/books/3403004562"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b066",
+    "title_ko": "판타지 세계 속 바바리안으로 살아가기",
+    "title_zh": "作为奇幻世界里的野蛮人活下去",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/63962862",
+    "urls": [
+      "https://page.kakao.com/content/63962862"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b067",
+    "title_ko": "나 홀로 SSS급 테이머",
+    "title_zh": "我独自成为SSS级驯兽师",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/50670314",
+    "urls": [
+      "https://page.kakao.com/content/50670314"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b068",
+    "title_ko": "검은머리 미군 대원수",
+    "title_zh": "黑发美军大元帅",
+    "title_zh_aliases": [],
+    "platforms": [
+      "NaverSeries"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://series.naver.com/novel/detail.series?productNo=5564929",
+    "urls": [
+      "https://series.naver.com/novel/detail.series?productNo=5564929"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b069",
+    "title_ko": "마왕성 플레이어",
+    "title_zh": "魔王城玩家",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/49836990",
+    "urls": [
+      "https://page.kakao.com/content/49836990"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b070",
+    "title_ko": "낚시로 레벨업하는 플레이어",
+    "title_zh": "靠钓鱼升级的玩家",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/51612192",
+    "urls": [
+      "https://page.kakao.com/content/51612192"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b071",
+    "title_ko": "빌런 경찰 이진우",
+    "title_zh": "反派警察李镇宇",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/61126884",
+    "urls": [
+      "https://page.kakao.com/content/61126884"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b072",
+    "title_ko": "사채왕의 천재손자",
+    "title_zh": "高利贷王的孙子",
+    "title_zh_aliases": [],
+    "platforms": [
+      "NaverSeries"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://series.naver.com/novel/detail.series?productNo=5860712",
+    "urls": [
+      "https://series.naver.com/novel/detail.series?productNo=5860712"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b073",
+    "title_ko": "최강 : 신이라 불리는 사나이",
+    "title_zh": "最强：被称为神的男人",
+    "title_zh_aliases": [],
+    "platforms": [
+      "KakaoPage"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://page.kakao.com/content/52138555",
+    "urls": [
+      "https://page.kakao.com/content/52138555"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b074",
+    "title_ko": "내 눈에만 범인이 보임",
+    "title_zh": "只有我能看见凶手",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425599703",
+    "urls": [
+      "https://ridibooks.com/books/425599703"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b075",
+    "title_ko": "몰살 엔딩을 수정 중입니다",
+    "title_zh": "正在修改团灭结局",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/4854009612",
+    "urls": [
+      "https://ridibooks.com/books/4854009612"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b076",
+    "title_ko": "포스터가 36번지에는 괴물이 산다",
+    "title_zh": "波斯特街36号住着怪物",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6028000001",
+    "urls": [
+      "https://ridibooks.com/books/6028000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b077",
+    "title_ko": "전원 사망이 예정된 세계관",
+    "title_zh": "全员预定死亡的世界观",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3076037324",
+    "urls": [
+      "https://ridibooks.com/books/3076037324"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b078",
+    "title_ko": "9급부터 북부대공까지",
+    "title_zh": "从九级到北部大公",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5576001974",
+    "urls": [
+      "https://ridibooks.com/books/5576001974"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b079",
+    "title_ko": "정령왕 엘퀴네스",
+    "title_zh": "精灵王埃尔奎尼斯",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1377154123",
+    "urls": [
+      "https://ridibooks.com/books/1377154123"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b080",
+    "title_ko": "이세계의 드루이드가 되었다",
+    "title_zh": "成为异世界的德鲁伊",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2107144747",
+    "urls": [
+      "https://ridibooks.com/books/2107144747"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b081",
+    "title_ko": "블루멘크란츠",
+    "title_zh": "布鲁门克兰茨",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2057132610",
+    "urls": [
+      "https://ridibooks.com/books/2057132610"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b082",
+    "title_ko": "회귀자 헌터 양성소",
+    "title_zh": "回归者猎人培养所",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2107136318",
+    "urls": [
+      "https://ridibooks.com/books/2107136318"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b083",
+    "title_ko": "저승도 햇빛이 좋단다",
+    "title_zh": "阴间也喜欢阳光",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6073000001",
+    "urls": [
+      "https://ridibooks.com/books/6073000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b084",
+    "title_ko": "아카데미 악역 엑스트라로 사는 법",
+    "title_zh": "作为学院反派路人活下去的方法",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2378059085",
+    "urls": [
+      "https://ridibooks.com/books/2378059085"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b085",
+    "title_ko": "천재라뇨, 자동사냥인데요",
+    "title_zh": "天才？我只是自动狩猎",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2259040576",
+    "urls": [
+      "https://ridibooks.com/books/2259040576"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b086",
+    "title_ko": "세후 800으로 조선 취업",
+    "title_zh": "税后800去朝鲜求职",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5775000001",
+    "urls": [
+      "https://ridibooks.com/books/5775000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b087",
+    "title_ko": "만주 군벌이 한국인을 숨김",
+    "title_zh": "满洲军阀藏了个韩国人",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5039014133",
+    "urls": [
+      "https://ridibooks.com/books/5039014133"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b088",
+    "title_ko": "뫼신 사냥꾼",
+    "title_zh": "猎神猎人",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1377124383",
+    "urls": [
+      "https://ridibooks.com/books/1377124383"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b089",
+    "title_ko": "이탄",
+    "title_zh": "伊坦",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1377155884",
+    "urls": [
+      "https://ridibooks.com/books/1377155884"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b090",
+    "title_ko": "검은머리 미국 대지주",
+    "title_zh": "黑发美国大地主",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5039016660",
+    "urls": [
+      "https://ridibooks.com/books/5039016660"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b091",
+    "title_ko": "용사 파티의 마법사로 산다는 것",
+    "title_zh": "作为勇者小队里的魔法师生活",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/777140484",
+    "urls": [
+      "https://ridibooks.com/books/777140484"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b092",
+    "title_ko": "삼국지에서 살아남기",
+    "title_zh": "在三国志里生存",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1811218639",
+    "urls": [
+      "https://ridibooks.com/books/1811218639"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b093",
+    "title_ko": "해적의 일기",
+    "title_zh": "海盗的日记",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2351051202",
+    "urls": [
+      "https://ridibooks.com/books/2351051202"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b094",
+    "title_ko": "데몬 소드",
+    "title_zh": "魔剑",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2057147555",
+    "urls": [
+      "https://ridibooks.com/books/2057147555"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b095",
+    "title_ko": "마계에서 귀환한 천재 마법사",
+    "title_zh": "从魔界归来的天才魔法师",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2749018356",
+    "urls": [
+      "https://ridibooks.com/books/2749018356"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b096",
+    "title_ko": "엑스트라 왕자는 세계정복을 시작한다",
+    "title_zh": "额外王子开始征服世界",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2008056111",
+    "urls": [
+      "https://ridibooks.com/books/2008056111"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b097",
+    "title_ko": "사령왕 카르나크",
+    "title_zh": "死灵王卡纳克",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1811266210",
+    "urls": [
+      "https://ridibooks.com/books/1811266210"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b098",
+    "title_ko": "헬 난이도에서 쉴게요",
+    "title_zh": "在地狱难度里休息",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2065150985",
+    "urls": [
+      "https://ridibooks.com/books/2065150985"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b099",
+    "title_ko": "버려진 황자로 편하게 사는 법",
+    "title_zh": "作为被遗弃皇子轻松生活的方法",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3228125942",
+    "urls": [
+      "https://ridibooks.com/books/3228125942"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b100",
+    "title_ko": "명군이 되어보세!",
+    "title_zh": "来当明君吧！",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1561001872",
+    "urls": [
+      "https://ridibooks.com/books/1561001872"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b101",
+    "title_ko": "합스부르크 괴이관리국 김요한 국장",
+    "title_zh": "哈布斯堡怪谈管理局金耀汉局长",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5039013158",
+    "urls": [
+      "https://ridibooks.com/books/5039013158"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b102",
+    "title_ko": "아프리카 반란군 사령관이 되었다",
+    "title_zh": "成为非洲叛军司令官",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/4402010535",
+    "urls": [
+      "https://ridibooks.com/books/4402010535"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b103",
+    "title_ko": "이 싸움을 끝내러 왔다",
+    "title_zh": "我是来结束这场战斗的",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/875183253",
+    "urls": [
+      "https://ridibooks.com/books/875183253"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b104",
+    "title_ko": "망한 교단의 성기사",
+    "title_zh": "没落教团的圣骑士",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425676001",
+    "urls": [
+      "https://ridibooks.com/books/425676001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b105",
+    "title_ko": "게임 속 망나니가 되었다",
+    "title_zh": "成为游戏里的混混",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/777082397",
+    "urls": [
+      "https://ridibooks.com/books/777082397"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b106",
+    "title_ko": "용사파티 대마법사의 환생",
+    "title_zh": "勇者小队大魔法师的转生",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5958008572",
+    "urls": [
+      "https://ridibooks.com/books/5958008572"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b107",
+    "title_ko": "역대급 저격총을 얻었다",
+    "title_zh": "得到了一把传奇狙击枪",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2107163233",
+    "urls": [
+      "https://ridibooks.com/books/2107163233"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b108",
+    "title_ko": "멸망급 무신의 귀환",
+    "title_zh": "灭世级武神的归还",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2107171091",
+    "urls": [
+      "https://ridibooks.com/books/2107171091"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b109",
+    "title_ko": "공포를 숭배하십시오",
+    "title_zh": "请崇拜恐惧吧",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/102127388",
+    "urls": [
+      "https://ridibooks.com/books/102127388"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b110",
+    "title_ko": "벌써 벗은 영주님 : 델로아 전기",
+    "title_zh": "赤裸的领主大人：德罗亚传",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/875121990",
+    "urls": [
+      "https://ridibooks.com/books/875121990"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b111",
+    "title_ko": "멸망한 지구를 주웠다",
+    "title_zh": "捡到了毁灭后的地球",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2036083603",
+    "urls": [
+      "https://ridibooks.com/books/2036083603"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b112",
+    "title_ko": "게임 속 흑기사가 되었다",
+    "title_zh": "成为游戏里的黑骑士",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3586046693",
+    "urls": [
+      "https://ridibooks.com/books/3586046693"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b113",
+    "title_ko": "고대신을 계승했다",
+    "title_zh": "继承了古神",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5039001804",
+    "urls": [
+      "https://ridibooks.com/books/5039001804"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b114",
+    "title_ko": "회귀한 대마법사의 용사 생활",
+    "title_zh": "回归大魔法师的勇者生活",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/777134019",
+    "urls": [
+      "https://ridibooks.com/books/777134019"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b115",
+    "title_ko": "군터",
+    "title_zh": "冈特",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/102049281",
+    "urls": [
+      "https://ridibooks.com/books/102049281"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b116",
+    "title_ko": "조선에는 쿠데타가 필요해요",
+    "title_zh": "朝鲜需要一场政变",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/4544008578",
+    "urls": [
+      "https://ridibooks.com/books/4544008578"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b117",
+    "title_ko": "증기조선",
+    "title_zh": "蒸汽朝鲜",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1629006657",
+    "urls": [
+      "https://ridibooks.com/books/1629006657"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b118",
+    "title_ko": "세뮬릭",
+    "title_zh": "塞穆利克",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425546748",
+    "urls": [
+      "https://ridibooks.com/books/425546748"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b119",
+    "title_ko": "용병이 재능을 흡수함",
+    "title_zh": "佣兵靠吸收才能成长",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425681580",
+    "urls": [
+      "https://ridibooks.com/books/425681580"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b120",
+    "title_ko": "이 세계에는 용사가 필요하다",
+    "title_zh": "这个世界需要勇者",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5958009361",
+    "urls": [
+      "https://ridibooks.com/books/5958009361"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b121",
+    "title_ko": "개념 잡는 마법 천재",
+    "title_zh": "有概念的魔法天才",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2057281995",
+    "urls": [
+      "https://ridibooks.com/books/2057281995"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b122",
+    "title_ko": "조선 무관, 발해를 세우다",
+    "title_zh": "朝鲜武官，建立渤海国",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2093082792",
+    "urls": [
+      "https://ridibooks.com/books/2093082792"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-26T19:06:44.694467Z",
+    "disputed": false,
+    "feedbacks": []
   }
 ]
