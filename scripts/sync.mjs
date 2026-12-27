@@ -281,6 +281,53 @@ async function listRecords(cfg, token, tableId) {
   return out;
 }
 
+// ---- 选项词表：飞书表字段里配的选项（衍生 / 连载平台）→ screen/vocab.json，给审核页当勾选项 ----
+// 飞书那边加了新选项，下一次同步后就自动带过来，不用改审核页代码
+const VOCAB_PATH = 'screen/vocab.json';
+// 平台名 → 链接域名：审核页「手动补链接」靠它认平台。飞书里没有这项，新平台要在这里（vocab.json 的 platform_hosts）加
+const DEFAULT_PLATFORM_HOSTS = {
+  KakaoPage: ['page.kakao.com', 'link-page.kakao.com'],
+  RidiBooks: ['ridibooks.com', 'link.ridi.com'],
+  NaverSeries: ['series.naver.com'],
+};
+
+async function listFieldOptions(cfg, token, tableId, fieldNames) {
+  if (!cfg.appToken) throw new Error('缺少必需的环境变量 FEISHU_APP_TOKEN');
+  const url = `https://open.feishu.cn/open-apis/bitable/v1/apps/${encodeURIComponent(cfg.appToken)}/tables/${encodeURIComponent(tableId)}/fields?page_size=100`;
+  const j = await fetchJson(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (j.code !== 0) throw new Error('读取字段失败: ' + JSON.stringify(j));
+  return parseFieldOptions(j, fieldNames);
+}
+
+export function parseFieldOptions(fieldsResponse, fieldNames) {
+  // 单选 / 多选字段的选项在 property.options[{name,id,color}] 里，按飞书里配的顺序返回
+  const out = {};
+  for (const f of ((fieldsResponse || {}).data || {}).items || []) {
+    if (!fieldNames.includes(f.field_name)) continue;
+    const opts = (((f.property || {}).options) || []).map(o => str(o && o.name)).filter(Boolean);
+    out[f.field_name] = [...new Set(opts)];
+  }
+  return out;
+}
+
+export function buildVocab(prev, fieldOptions, nowIso) {
+  const p = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
+  // 飞书里读不到某个字段的选项（字段改名 / 接口没权限）时沿用上一版，别把已有的选项弄丢
+  const pick = (feishuName, key) => (fieldOptions[feishuName] || []).length
+    ? [...new Set(fieldOptions[feishuName])]
+    : (Array.isArray(p[key]) ? p[key] : []);
+  const next = {
+    source: '飞书多维表格「提交表」的字段选项，由 Sync from Feishu 自动生成。derivatives / platforms 请在飞书里改；只有 platform_hosts（平台 → 链接域名）可以在这里手动加，重新生成时会保留',
+    derivatives: pick(F.submitDeriv, 'derivatives'),
+    platforms: pick(F.submitPlatform, 'platforms'),
+    platform_hosts: { ...DEFAULT_PLATFORM_HOSTS, ...(p.platform_hosts && typeof p.platform_hosts === 'object' ? p.platform_hosts : {}) },
+  };
+  // 选项没变就不动文件（也不刷 updated_at），免得每 3 小时产生一次无意义的提交
+  const same = p.derivatives && p.platforms && p.platform_hosts &&
+    JSON.stringify([p.derivatives, p.platforms, p.platform_hosts]) === JSON.stringify([next.derivatives, next.platforms, next.platform_hosts]);
+  return same ? null : { ...next, updated_at: nowIso };
+}
+
 function fingerprintWithoutUpdatedAt(book) {
   const { updated_at: _ignored, ...rest } = book;
   return JSON.stringify(rest);
@@ -627,6 +674,21 @@ async function main() {
 
   writeFileSync(BASE_PATH, JSON.stringify(books, null, 2) + '\n', 'utf8');
   writeFileSync('books.js', serializeBooksJs(publicBooks), 'utf8');
+
+  // 5) 选项词表：给审核页当勾选项（衍生 / 平台）。只是锦上添花，任何失败都只警告，不能拖垮同步
+  try {
+    const fieldOptions = cfg.submitTableId
+      ? await listFieldOptions(cfg, token, cfg.submitTableId, [F.submitDeriv, F.submitPlatform])
+      : {};
+    const prev = existsSync(VOCAB_PATH) ? JSON.parse(readFileSync(VOCAB_PATH, 'utf8')) : {};
+    const vocab = buildVocab(prev, fieldOptions, new Date().toISOString());
+    if (vocab) {
+      writeFileSync(VOCAB_PATH, JSON.stringify(vocab, null, 2) + '\n', 'utf8');
+      console.log(`已更新 ${VOCAB_PATH}：衍生选项 ${vocab.derivatives.length} 个、平台选项 ${vocab.platforms.length} 个`);
+    }
+  } catch (e) {
+    console.warn(`读取飞书字段选项失败（保留原有 ${VOCAB_PATH}，不影响同步）: ${e.message}`);
+  }
 
   console.log(`基础 ${stats.baseCount} 条，新增提交 ${stats.acceptedCount} 条，移除 ${stats.removedCount} 条，拒绝/忽略 ${stats.rejected.length} 条，空行跳过 ${stats.blankRows} 条（审核通过 ${stats.reviewStats.approved} / 不通过 ${stats.reviewStats.rejected}），有争议 ${stats.disputedCount} 条`);
   console.log(`已核实 ${stats.hiddenLinks} 本的链接未写入 books.js（books.json 保留完整链接）`);
