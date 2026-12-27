@@ -1,5 +1,5 @@
 {
-"updated_at": "2026-12-27",
+"updated_at": "2026-12-28",
 "ids": [
 "6056000001",
 "425671773",
@@ -1428,6 +1428,96 @@
 "avg": 4.8,
 "neg": 1,
 "checked_at": "2026-12-27"
+},
+"2065150985": {
+"title": "헬 난이도에서 쉴게요",
+"url": "https://ridibooks.com/books/2065150985",
+"low": 1.1,
+"n": 177,
+"avg": 4.7,
+"neg": 4,
+"checked_at": "2026-12-28"
+},
+"3228125942": {
+"title": "버려진 황자로 편하게 사는 법",
+"url": "https://ridibooks.com/books/3228125942",
+"low": 2.3,
+"n": 133,
+"avg": 4.7,
+"neg": 1,
+"checked_at": "2026-12-28"
+},
+"1561001872": {
+"title": "명군이 되어보세!",
+"url": "https://ridibooks.com/books/1561001872",
+"low": 14.4,
+"n": 202,
+"avg": 4.1,
+"neg": 7,
+"checked_at": "2026-12-28"
+},
+"5039013158": {
+"title": "합스부르크 괴이관리국 김요한 국장",
+"url": "https://ridibooks.com/books/5039013158",
+"low": 0.9,
+"n": 108,
+"avg": 4.9,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"777082397": {
+"title": "게임 속 망나니가 되었다",
+"url": "https://ridibooks.com/books/777082397",
+"low": 4.5,
+"n": 288,
+"avg": 4.4,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"5958008572": {
+"title": "용사파티 대마법사의 환생",
+"url": "https://ridibooks.com/books/5958008572",
+"low": 2.3,
+"n": 88,
+"avg": 4.7,
+"neg": 1,
+"checked_at": "2026-12-28"
+},
+"2107163233": {
+"title": "역대급 저격총을 얻었다",
+"url": "https://ridibooks.com/books/2107163233",
+"low": 5.6,
+"n": 90,
+"avg": 4.6,
+"neg": 3,
+"checked_at": "2026-12-28"
+},
+"2107171091": {
+"title": "멸망급 무신의 귀환",
+"url": "https://ridibooks.com/books/2107171091",
+"low": 0.0,
+"n": 17,
+"avg": 4.8,
+"neg": 0,
+"checked_at": "2026-12-28"
+},
+"102127388": {
+"title": "공포를 숭배하십시오",
+"url": "https://ridibooks.com/books/102127388",
+"low": 5.6,
+"n": 72,
+"avg": 4.6,
+"neg": 4,
+"checked_at": "2026-12-28"
+},
+"3586046693": {
+"title": "게임 속 흑기사가 되었다",
+"url": "https://ridibooks.com/books/3586046693",
+"low": 4.8,
+"n": 21,
+"avg": 4.6,
+"neg": 1,
+"checked_at": "2026-12-28"
 }
 }
 }
