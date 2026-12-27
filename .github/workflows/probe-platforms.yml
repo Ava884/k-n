@@ -1,0 +1,28 @@
+name: Platform Probe (平台接口连通性诊断)
+
+on:
+  workflow_dispatch:
+    inputs:
+      keyword:
+        description: '用来搜索 / 翻译的韩文书名'
+        default: '태풍의 눈을 각성했다'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 探测各平台接口（只读）
+        env:
+          KEYWORD: ${{ inputs.keyword }}
+        run: python3 screen/probe_platforms.py --keyword "$KEYWORD"
