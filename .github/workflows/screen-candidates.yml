@@ -16,6 +16,10 @@ on:
         description: '从榜单第几本开始（默认 0，一般不用改）'
         default: '0'
         type: string
+      recheck:
+        description: '重审最近 N 本已抓过的（上一轮没审完 / 审核页过期就填，例如 30；0=不重审）'
+        default: '0'
+        type: string
 
 permissions:
   contents: write
@@ -49,11 +53,13 @@ jobs:
           COUNT: ${{ inputs.count }}
           PERIOD: ${{ inputs.period }}
           OFFSET: ${{ inputs.offset }}
+          RECHECK: ${{ inputs.recheck }}
         run: |
           python3 screen/screen.py \
             --count "$COUNT" \
             --period "$PERIOD" \
             --offset "$OFFSET" \
+            --recheck "$RECHECK" \
             --books books.json \
             --seen screen/seen_ids.json \
             --out review.html
