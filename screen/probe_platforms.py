@@ -34,22 +34,20 @@ def show(title, status, body, n=500):
 
 
 def probe_kakao(keyword, discover):
-    """KakaoPage：已知能用的 overview + 几个可能的搜索地址；都不中就从网页脚本里把真实接口路径扒出来。"""
+    """KakaoPage：已知能用的 overview + 从网页脚本里扒出来的搜索接口；都不中就把脚本里所有接口路径列出来。"""
     q = urllib.parse.quote(keyword)
     hdr = {"Origin": "https://page.kakao.com", "Referer": "https://page.kakao.com/"}
     st, body = get("https://bff-page.kakao.com/api/gateway/api/v1/content/overview?series_id=65171279", hdr)
-    show("Kakao overview（仓库 update_status.mjs 已在用的）", st, body, 300)
+    show("Kakao overview（仓库 update_status.mjs 已在用的）", st, body, 200)
     guesses = [
-        f"https://bff-page.kakao.com/api/gateway/api/v1/search/title?keyword={q}&page=0&size=5&category=webnovel",
-        f"https://bff-page.kakao.com/api/gateway/api/v3/search/title?keyword={q}&page=0&size=5&category=webnovel",
-        f"https://bff-page.kakao.com/api/gateway/api/v6/search/title?keyword={q}&page=0&size=5&category=webnovel",
-        f"https://bff-page.kakao.com/api/gateway/api/v1/search?keyword={q}&page=0&size=5",
-        f"https://bff-page.kakao.com/api/gateway/api/v2/search?keyword={q}&page=0&size=5",
-        f"https://bff-page.kakao.com/api/gateway/api/v1/search/top?keyword={q}",
+        f"https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=0&size=5&category=webnovel",
+        f"https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=1&size=5&category=webnovel",
+        f"https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}",
+        f"https://bff-page.kakao.com/api/gateway/api/v1/search/main?keyword={q}",
     ]
     for url in guesses:
         st, body = get(url, hdr)
-        show("Kakao " + re.sub(r"keyword=[^&]+", "keyword=…", url.split("kakao.com")[1]), st, body, 400)
+        show("Kakao " + re.sub(r"keyword=[^&]+", "keyword=…", url.split("kakao.com")[1]), st, body, 1500)
         time.sleep(0.5)
     if not discover:
         return
@@ -57,18 +55,22 @@ def probe_kakao(keyword, discover):
     print(f"\n=== Kakao 搜索页 HTML → HTTP {st} ({len(html)} chars)")
     scripts = re.findall(r'<script[^>]+src="(https?://[^"]+\.js)"', html)
     print(f"    页面脚本 {len(scripts)} 个")
-    paths = set()
+    paths, snippets = set(), []
     for s in scripts[:25]:
         st2, js = get(s, hdr, timeout=30)
         if st2 != 200:
             continue
         for m in re.findall(r'api/gateway/api/v\d+(?:/[A-Za-z0-9_\-]+)+', js):
             paths.add(m)
+        for key in ("search/series", "search/main", "search/filter"):
+            for m in list(re.finditer(re.escape(key), js))[:2]:
+                snippets.append(key + " :: " + js[max(0, m.start() - 260): m.end() + 260].replace("\n", " "))
         time.sleep(0.2)
-    interesting = sorted(p for p in paths if re.search(r"search|review|comment|rating|rank|genre|new|series", p, re.I))
-    print(f"    从脚本里扒到 {len(paths)} 个接口路径，其中和搜索/评论/榜单有关的 {len(interesting)} 个：")
-    for p in interesting[:120]:
-        print("      " + p)
+    print(f"    从脚本里扒到 {len(paths)} 个接口路径：")
+    print("    " + " | ".join(sorted(paths)))
+    print(f"\n    搜索接口在脚本里的上下文（看参数名）{len(snippets)} 段：")
+    for sn in snippets[:8]:
+        print("    --- " + sn)
 
 
 def probe_naver(keyword):
@@ -83,7 +85,7 @@ def probe_naver(keyword):
     print(f"    productNo 出现 {len(ids)} 次，去重 {len(set(ids))} 个")
     i = html.find("productNo=")
     if i >= 0:
-        print("    第一个结果附近：" + re.sub(r"\s+", " ", html[max(0, i - 500): i + 900])[:1200])
+        print("    第一个结果附近：" + re.sub(r"\s+", " ", html[i: i + 700]))
 
 
 def probe_google(keyword):
