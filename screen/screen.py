@@ -9,7 +9,11 @@
   ① 从 Ridi「판타지 웹소설」榜单接口取候选（跳过 books.json 已收录 + seen_ids.json 抓过的）
   ② 逐本抓 评分分布 + 低分评论（按评分从低到高）
   ③ 调 node 跑 filter_rules.mjs 规则引擎（v1.4）
-  ④ 把结果写成一张可点击的审核页 review.html（蓝色「Ridi 直达 ↗」+ 保留/删除按钮）
+  ④ 顺手查每本书在 Naver Series / KakaoPage 有没有同名作品（按书名+作者匹配），并预填中文书名
+     （screen/zh_hints.json 里的人工译名优先，没有的用免费翻译接口粗翻）
+  ⑤ 把结果写成一张可点击的审核页 review.html（蓝色「Ridi 直达 ↗」+ 中文译名 / 其它平台 / 衍生 填写区 + 保留/删除按钮）
+
+  --recheck N：把档案里最近抓过的 N 本重新按完整候选审一遍（上一轮没审完 / 审核页过期时用），不算新候选
 """
 import argparse
 import html
@@ -20,6 +24,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import urllib.parse
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -85,6 +90,127 @@ def http_json(url, tries=3, timeout=30):
 
 def norm_title(t):
     return re.sub(r"[\s\W_]+", "", str(t or "")).lower()
+
+
+def plain_get(url, headers=None, timeout=20):
+    """普通 GET 取文本（Naver / KakaoPage 搜索、翻译接口用）：只走标准库，失败直接抛，不走 curl_cffi / jina 兜底。"""
+    req = urllib.request.Request(url, headers={**HDRS, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def split_names(s):
+    """作者字段可能是 'A,B' / 'A · B' / '글 A, 그림 B'：拆成归一化后的名字集合。"""
+    out = set()
+    for p in re.split(r"[,，·/|]", str(s or "")):
+        p = re.sub(r"^(글|그림|원작|작화)\s*:?\s*", "", p.strip()).strip()
+        if p:
+            out.add(norm_title(p))
+    return out - {""}
+
+
+def author_in(authors, names):
+    """候选的作者里，有没有一个出现在另一平台的作者串里。"""
+    mine = split_names("，".join(authors or []))
+    return bool(mine) and bool(mine & split_names(names))
+
+
+def title_close(a, b):
+    """两边书名算不算「同一个名字」：相同，或一方比另一方只多 ≤4 个字（웹툰 / 단행본 / 외전 这类尾巴）。
+       只拿来滤掉搜索顺带带出来的无关作品；预勾选仍然要书名、作者都严格对上。"""
+    x, y = norm_title(a), norm_title(b)
+    short, long_ = sorted((x, y), key=len)
+    return len(short) >= 4 and short in long_ and len(long_) - len(short) <= 4
+
+
+KAKAO_HDRS = {"Origin": "https://page.kakao.com", "Referer": "https://page.kakao.com/"}
+NAVER_SEARCH = "https://series.naver.com/search/search.series?t=novel&q={q}"
+KAKAO_SEARCH = "https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=0&size=10"
+KAKAO_KIND = {"웹소설": "novel", "웹툰": "webtoon", "책": "book"}
+KAKAO_DERIV = {"webtoon": "漫画", "book": "韩版电子书"}
+
+
+def match_naver(title, authors):
+    """Naver Series 搜索同名小说 → [{platform,url,title,author,kind,exact}]；exact = 书名相同且作者对得上。"""
+    page = plain_get(NAVER_SEARCH.format(q=urllib.parse.quote(title)))
+    hits = []
+    for block in re.findall(r"<li[^>]*>([\s\S]*?)</li>", page):
+        m = re.search(r'href="/novel/detail\.series\?productNo=(\d+)"[^>]*class="[^"]*N=a:nov\.title[^"]*"[^>]*>([\s\S]*?)</a>', block)
+        if not m:
+            continue
+        ht = re.sub(r"\s*\(총.*$", "", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
+        au = re.search(r'<span class="author">([\s\S]*?)</span>', block)
+        ha = html.unescape(re.sub(r"<[^>]+>", "", au.group(1))).strip() if au else ""
+        if not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
+            continue
+        exact = bool(ht) and norm_title(ht) == norm_title(title) and author_in(authors, ha)
+        hits.append({"platform": "NaverSeries", "url": f"https://series.naver.com/novel/detail.series?productNo={m.group(1)}",
+                     "title": ht, "author": ha, "kind": "novel", "exact": exact})
+    return hits
+
+
+def match_kakao(title, authors):
+    """KakaoPage 搜索同名作品（一次搜全部类别：小说 / 网页漫画 / 书籍）。"""
+    j = json.loads(plain_get(KAKAO_SEARCH.format(q=urllib.parse.quote(title)), headers=KAKAO_HDRS))
+    hits = []
+    for it in ((j.get("result") or {}).get("list") or []):
+        kind = KAKAO_KIND.get(it.get("category"))
+        if not kind or it.get("type") != "SERIES" or not it.get("series_id"):
+            continue
+        ht, ha = str(it.get("title") or "").strip(), str(it.get("authors") or "").strip()
+        if not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
+            continue
+        exact = bool(ht) and norm_title(ht) == norm_title(title) and author_in(authors, ha)
+        hits.append({"platform": "KakaoPage", "kind": kind, "url": f"https://page.kakao.com/content/{it['series_id']}",
+                     "title": ht, "author": ha, "exact": exact})
+    return hits
+
+
+def auto_translate(titles):
+    """免费翻译接口（Google 非官方 gtx；Actions 上能通、国内直连不通）把韩文书名粗翻成中文，只作预填。
+       返回 {韩文书名: 中文}；任何一条失败都只是跳过。"""
+    out = {}
+    for t in titles:
+        url = ("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=zh-CN&dt=t&q="
+               + urllib.parse.quote(t))
+        try:
+            segs = json.loads(plain_get(url, timeout=15))[0] or []
+            zh = "".join(str(s[0]) for s in segs if s and s[0]).strip()
+            if zh:
+                out[t] = zh
+        except Exception as e:
+            print(f"  ! 机器翻译失败（跳过）: {t} → {e}")
+        time.sleep(0.2)
+    return out
+
+
+def load_zh_hints(here):
+    """人工预填的中文译名：screen/zh_hints.json → {ridi书号: 中文}（优先于机器翻译；文件不存在就当空）。"""
+    p = Path(here) / "zh_hints.json"
+    if not p.exists():
+        return {}
+    try:
+        return {str(k): str(v) for k, v in json.loads(p.read_text(encoding="utf-8")).items() if v}
+    except Exception as e:
+        print(f"[warn] zh_hints.json 读不出来，当作没有预填: {e}")
+        return {}
+
+
+def book_from_detail(j, bid):
+    """单本详情接口 /v2/books/{id} → 榜单接口同款的 book 字典（重审用）。两边字段名不一样，这里做映射。"""
+    d = j.get("data") or {}
+    md = d.get("metadata") or {}
+    title = str(md.get("seriesTitle") or "").strip()
+    reg = str(md.get("registeredAt") or "")
+    intro = [html.unescape(re.sub(r"<[^>]+>", " ", str(x.get("html") or ""))).strip()
+             for x in ((d.get("content") or {}).get("descriptions") or [])
+             if isinstance(x, dict) and x.get("type") == "intro"]
+    return {"book_id": bid, "title": title, "authors": d.get("authors") or [], "categories": d.get("categories") or [],
+            "publication_date": f"{reg[:4]}-{reg[4:6]}-{reg[6:8]}" if len(reg) >= 8 else "",
+            "introduction": {"description": "\n".join(x for x in intro if x)},
+            "serial": {"title": title, "total": md.get("seriesOpenedNonTrialCount"),
+                       "completion": bool(md.get("seriesIsComplete"))},
+            "set": bool(md.get("isSetBook")), "ratings": []}
 
 
 # 同一作品的不同版本/套装标记：只剥这些（개정판 | 진혼기 → 진혼기）。
@@ -220,7 +346,7 @@ def fetch_reviews(book_id, pages=2, recent_pages=1, per_page=20, sleep_s=0.25):
     return out, summary
 
 
-def to_candidate(book, rank, reviews, summary, alt_versions=None):
+def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh="", zh_src=""):
     bid = str(book.get("book_id"))
     cats = [c.get("name") for c in (book.get("categories") or []) if c.get("name")]
     cat_path = " > ".join([c for c in cats if c != "판타지 웹소설"]) or "판타지 웹소설"
@@ -258,6 +384,10 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None):
         "rating_summary": summary or None,
         "reviews": reviews,
         "alt_versions": alt_versions or [],
+        # 审核页填写区要用：其它平台的同名作品（自动匹配）、预填的中文译名（manual = zh_hints.json，mt = 机器翻译）
+        "platform_hits": hits or [],
+        "title_zh_hint": zh or "",
+        "hint_src": zh_src or "",
     }
 
 
@@ -339,8 +469,36 @@ def collect_candidates(a):
         time.sleep(0.3)
 
     # 「跳过已收录/已抓过」报本轮真实跳过的本数（原来报的是书库+历史记录的总数，扫 50 本会显示 134）
-    print(f"[fetch] 榜单池扫描到第 {offset} 本，选出 {len(picked)} 本新候选"
-          f"（跳过已收录/已抓过 {skipped_known} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
+    if a.count > 0:
+        print(f"[fetch] 榜单池扫描到第 {offset} 本，选出 {len(picked)} 本新候选"
+              f"（跳过已收录/已抓过 {skipped_known} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
+
+    # 重审：把档案里最近抓过的 N 本重新按完整候选走一遍（上一轮没审完 / 审核页过期时用，不算新候选）
+    if a.recheck > 0:
+        arch = state.setdefault("archive", {})
+        re_picked = []
+        for key, e in sorted(arch.items(), key=lambda kv: ((kv[1] or {}).get("date") or "", kv[0]), reverse=True):
+            if len(re_picked) >= a.recheck:
+                break
+            e = e or {}
+            bid = str(e.get("id") or key.split(":")[-1])
+            if not bid or bid in known:
+                continue
+            try:
+                b = book_from_detail(http_json(f"{API}/v2/books/{bid}"), bid)
+                if not b["title"]:
+                    raise RuntimeError("详情里没有书名")
+            except Exception as ex:
+                print(f"  ! 重审 {bid}：详情抓取失败，改用档案里的基本信息（没有简介）: {ex}")
+                b = {"book_id": bid, "title": e.get("title_ko", ""), "authors": [{"name": n} for n in e.get("authors") or []],
+                     "categories": [], "publication_date": e.get("publish_date") or "", "introduction": {},
+                     "serial": {"title": e.get("title_ko", ""), "total": e.get("episodes"),
+                                "completion": bool(e.get("completed"))},
+                     "set": False, "ratings": []}
+            re_picked.append({"b": b, "id": bid, "title": b["title"], "rank": 0, "alts": [], "prev": e.get("verdict") or ""})
+            time.sleep(0.25)
+        print(f"[recheck] 重审最近 {len(re_picked)} 本已抓过的")
+        picked += re_picked
 
     cands = []
     for i, e in enumerate(picked, 1):
@@ -355,15 +513,56 @@ def collect_candidates(a):
             print(f"  ! {bid} 评论抓取失败，跳过评论: {ex}")
             reviews, summary = [], {}
         c = to_candidate(b, rk, reviews, summary, alt_versions=e["alts"])
+        c["prev_verdict"] = e.get("prev", "")
         cands.append(c)
         q = c["ratings"][0] if c["ratings"] else None
         n_low = sum(1 for r in reviews if r.get("sort") == "rating_asc")
         n_new = len(reviews) - n_low
-        print(f"  [{i:>2}/{len(picked)}] #{rk} {c['title_ko']} | {c['category']} | "
+        print(f"  [{i:>2}/{len(picked)}] {('#' + str(rk) + ' ') if rk else ''}{c['title_ko']} | {c['category']} | "
               f"{'评分 %.2f/%d人' % (q['avg'], q['count']) if q else '无评分'} | "
               f"评论 {len(reviews)}条(低分{n_low}+最新{n_new}) | {c['publish_date']}"
               + (f" | 另跳过同版 {len(e['alts'])} 个" if e["alts"] else ""))
         time.sleep(0.25)
+
+    # 跨平台同名匹配：每本去 Naver / KakaoPage 各搜一次；两个平台各自算失败，一个被限流不影响另一个；
+    # 同一平台连续失败 5 次（多半是被封了）就不再试，省得白白拖时间
+    if not a.no_cross:
+        streak, dropped = {}, set()
+        for i, c in enumerate(cands, 1):
+            hits = []
+            for name, fn in (("NaverSeries", match_naver), ("KakaoPage", match_kakao)):
+                if name in dropped:
+                    continue
+                try:
+                    hits += fn(c["title_ko"], c["authors"])
+                    streak[name] = 0
+                except Exception as ex:
+                    streak[name] = streak.get(name, 0) + 1
+                    print(f"  ! [{i}/{len(cands)}] {c['title_ko']} {name} 匹配失败（跳过）: {ex}")
+                    if streak[name] >= 5:
+                        dropped.add(name)
+                        print(f"  ! {name} 连续失败 {streak[name]} 次，本轮后面不再查它")
+                time.sleep(0.3)
+            c["platform_hits"] = hits
+
+    # 中文译名预填：人工 zh_hints.json 优先，没有的用机器翻译；都只是参考，审核时可改
+    hints = load_zh_hints(Path(__file__).resolve().parent)
+    need = sorted({c["title_ko"] for c in cands if c["title_ko"] and not hints.get(c["ridi_id"])})
+    mt = auto_translate(need) if (need and not a.no_mt) else {}
+    for c in cands:
+        h = hints.get(c["ridi_id"])
+        if h:
+            c["title_zh_hint"], c["hint_src"] = h, "manual"
+        elif mt.get(c["title_ko"]):
+            c["title_zh_hint"], c["hint_src"] = mt[c["title_ko"]], "mt"
+        extra = []
+        if c["title_zh_hint"]:
+            extra.append("译名 " + c["title_zh_hint"] + ("（机器翻译）" if c["hint_src"] == "mt" else ""))
+        same = sorted({h["platform"] for h in c["platform_hits"] if h["kind"] == "novel" and h["exact"]})
+        if same:
+            extra.append("同名 " + "/".join(same))
+        if extra:
+            print(f"  · {c['title_ko']}：" + "；".join(extra))
 
     # 这里不落盘：等审核页真正生成后再由 main() 一次性写状态。
     # 原来在这一步就写 ids，规则引擎一旦中途失败，这些书会被记成「抓过」却没进档案 ——
@@ -454,6 +653,22 @@ a.go:visited{color:#5b3fc4}
 .recycle-list{margin-top:10px}
 .card.arc{border-style:dashed;background:#fbfcfd}
 .card.arc .tko{font-size:16px}
+.zhrow{display:flex;align-items:center;gap:8px;padding-left:36px;margin:6px 0 4px;font-size:13px;color:var(--sub)}
+.zhrow .k{flex:none}
+.zhrow .note{font-size:12px;color:#8a97a6;flex:none}
+.zin{flex:1 1 100%;max-width:560px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:13px/1.4 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#fff;color:var(--txt)}
+.zin:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,99,217,.12)}
+.zin::placeholder{color:#9aa5b1}
+.zhin{font-size:14px}
+.zhin.preset{border-style:dashed;color:#3d4b5c}
+.frow{display:flex;align-items:flex-start;gap:8px;padding-left:36px;margin:4px 0;font-size:13px;color:var(--sub)}
+.frow .k{flex:none;padding-top:6px}
+.fopts{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.fopt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#334;cursor:pointer}
+.fopt input{margin:0;flex:none}
+.fopt b{color:var(--txt)}
+.fopt .sub{color:#8a97a6;font-size:12px}
+.fopt a.lk{color:var(--blue);text-decoration:none;font-weight:600}
 """
 
 SCRIPT = r"""
@@ -461,6 +676,10 @@ SCRIPT = r"""
 (function(){
   var KEY='screen-review-v1';
   var st={}; try{ st=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+  // 中文译名：审核时手填，存在浏览器里（换页/下次打开还在）；HINT 是 screen/zh_hints.json 带来的预填参考译名
+  var ZH_KEY='screen-review-zh-v1';
+  var zh={}; try{ zh=JSON.parse(localStorage.getItem(ZH_KEY)||'{}')||{}; }catch(e){ zh={}; }
+  var HINT={}; try{ HINT=JSON.parse(document.getElementById('zh-json').textContent)||{}; }catch(e){}
   var mainCards=[].slice.call(document.querySelectorAll('#cands .card'));
   var allCards=[].slice.call(document.querySelectorAll('.card'));
   function save(){ localStorage.setItem(KEY, JSON.stringify(st)); }
@@ -485,6 +704,50 @@ SCRIPT = r"""
       });
     });
   });
+  // 中文译名输入框：先用手填过的，没有就用预填参考译名（虚线框，一改就变实线）；输入即保存
+  allCards.forEach(function(c){
+    var inp=c.querySelector('.zhin'); if(!inp) return;
+    var id=c.dataset.id;
+    if(zh[id]) inp.value=zh[id];
+    else if(HINT[id]&&HINT[id].zh){ inp.value=HINT[id].zh; inp.classList.add('preset'); var n=c.querySelector('.zhrow .note'); if(n) n.textContent=HINT[id].src==='mt'?'机器翻译，可改':'参考译名，可改'; }
+    inp.addEventListener('input', function(){
+      inp.classList.remove('preset');
+      var v=inp.value.trim();
+      if(v) zh[id]=v; else delete zh[id];
+      try{ localStorage.setItem(ZH_KEY, JSON.stringify(zh)); }catch(e){}
+    });
+  });
+  // 其它平台 / 衍生 的勾选和手填也记在浏览器里：同一本书下次在别的审核页（比如回收站）再出现时，恢复上次的勾法
+  var FORM_KEY='screen-review-form-v1';
+  var form={}; try{ form=JSON.parse(localStorage.getItem(FORM_KEY)||'{}')||{}; }catch(e){ form={}; }
+  function saveForm(){ try{ localStorage.setItem(FORM_KEY, JSON.stringify(form)); }catch(e){} }
+  allCards.forEach(function(c){
+    var id=c.dataset.id, f=form[id], boxes=[].slice.call(c.querySelectorAll('.plat,.deriv'));
+    if(f){
+      boxes.forEach(function(x){ if(x.classList.contains('plat')){ if(x.dataset.url in f.chk) x.checked=!!f.chk[x.dataset.url]; } else if(x.dataset.name in f.dv) x.checked=!!f.dv[x.dataset.name]; });
+      var ml=c.querySelector('.manual-links'); if(ml&&typeof f.ml==='string') ml.value=f.ml;
+      var dm=c.querySelector('.manual-deriv'); if(dm&&typeof f.dm==='string') dm.value=f.dm;
+    }
+    function touch(){
+      // 第一次动这张卡的任意控件时，把整张卡的当前状态拍下来存好（默认勾上的也在内，刷新后不会丢）
+      if(!form[id]){
+        var s={chk:{}, dv:{}, ml:'', dm:''};
+        boxes.forEach(function(x){ if(x.classList.contains('plat')) s.chk[x.dataset.url]=x.checked; else s.dv[x.dataset.name]=x.checked; });
+        var ml=c.querySelector('.manual-links'); if(ml) s.ml=ml.value;
+        var dm=c.querySelector('.manual-deriv'); if(dm) s.dm=dm.value;
+        form[id]=s;
+      }
+      saveForm();
+      return form[id];
+    }
+    boxes.forEach(function(x){ x.addEventListener('change', function(){
+      var s=touch();
+      if(x.classList.contains('plat')) s.chk[x.dataset.url]=x.checked; else s.dv[x.dataset.name]=x.checked;
+      saveForm();
+    }); });
+    var ml=c.querySelector('.manual-links'); if(ml) ml.addEventListener('input', function(){ touch().ml=ml.value; saveForm(); });
+    var dm=c.querySelector('.manual-deriv'); if(dm) dm.addEventListener('input', function(){ touch().dm=dm.value; saveForm(); });
+  });
   document.getElementById('clr').addEventListener('click', function(){
     if(confirm('清空所有标记？')){ st={}; save(); render(); }
   });
@@ -508,6 +771,7 @@ SCRIPT = r"""
       else if(f==='drop') show=v==='剔除';
       else if(f==='undecided') show=!mk;
       else if(f==='del') show=mk==='del';
+      else if(f==='nozh') show=!zhOf(c);
       c.style.display=show?'':'none';
     });
   }); });
@@ -533,6 +797,33 @@ SCRIPT = r"""
   }
   function normTitle(t){ return String(t||'').replace(/[^\p{L}\p{N}_]+/gu,'').toLowerCase(); }
   function ridiId(u){ var m=/ridibooks\.com\/(?:library\/)?books\/(\d+)/.exec(String(u||'')); return m?m[1]:''; }
+  // 这张卡当前的中文译名（输入框里的内容）
+  function zhOf(c){ var i=c.querySelector('.zhin'); return i? String(i.value||'').trim() : String(zh[c.dataset.id]||'').trim(); }
+  // 与 sync.mjs 的 splitZhNames 同口径：《》包起来的算一个完整译名；其余按 换行 / 、 ／ / 拆，去重
+  function splitZh(s){
+    var out=[], str=String(s||'').trim(), last=0, m, re=/《([^《》]+)》/g;
+    function plain(chunk){ chunk.split(/[\n\r、／/]+/).forEach(function(p){ var x=p.replace(/[《》]/g,'').trim(); if(x&&out.indexOf(x)<0) out.push(x); }); }
+    while((m=re.exec(str))!==null){ if(m.index>last) plain(str.slice(last,m.index)); var q=m[1].trim(); if(q&&out.indexOf(q)<0) out.push(q); last=re.lastIndex; }
+    if(last<str.length) plain(str.slice(last));
+    return out;
+  }
+  function inputVal(c, sel){ var i=c.querySelector(sel); return i? String(i.value||'').trim() : ''; }
+  function checkedUrls(c){ return [].slice.call(c.querySelectorAll('.plat:checked')).map(function(x){ return x.dataset.url; }); }
+  function checkedNames(c){ return [].slice.call(c.querySelectorAll('.deriv:checked')).map(function(x){ return x.dataset.name; }); }
+  function uniq(a){ var o=[]; a.forEach(function(x){ x=String(x||'').trim(); if(x&&o.indexOf(x)<0) o.push(x); }); return o; }
+  function splitList(s){ return uniq(String(s||'').split(/[\n\r、／/，,;；]+/)); }
+  function cleanUrl(u){ return String(u||'').replace(/^[《<（(【\[「"'`]+/, '').replace(/[》>）)】\]」"'`。.,，;；]+$/, ''); }
+  function parseLinks(s){ return uniq(String(s||'').split(/[\s,，;；]+/).map(cleanUrl)).filter(function(u){ return /^https?:\/\//i.test(u); }); }
+  // 链接 → [平台名, 规范链接]；和站点白名单同一口径（kakao / ridi / naver + 两家的分享短链），认不出的返回 null
+  function platOf(u){
+    var s=String(u||'').trim(), m;
+    if((m=/page\.kakao\.com\/content\/(\d+)/.exec(s))) return ['KakaoPage','https://page.kakao.com/content/'+m[1]];
+    if((m=/ridibooks\.com\/(?:library\/)?books\/(\d+)/.exec(s))) return ['RidiBooks','https://ridibooks.com/books/'+m[1]];
+    if((m=/series\.naver\.com\/[^\s#]*[?&]productNo=(\d+)/.exec(s))) return ['NaverSeries','https://series.naver.com/novel/detail.series?productNo='+m[1]];
+    if(/^https?:\/\/link-page\.kakao\.com\//i.test(s)) return ['KakaoPage', s];
+    if(/^https?:\/\/link\.ridi\.com\//i.test(s)) return ['RidiBooks', s];
+    return null;
+  }
   function todayLocal(){
     var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); };
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
@@ -549,23 +840,41 @@ SCRIPT = r"""
       if(normTitle(b.title_ko)) libTitle[normTitle(b.title_ko)]=1;
       [b.url].concat(b.urls||[]).forEach(function(u){ var r=ridiId(u); if(r) libRidi[r]=1; });
     });
-    var today=todayLocal(), added=[], skipped=[];
+    var today=todayLocal(), added=[], skipped=[], noZh=[], nMulti=0, nDeriv=0;
     kept.forEach(function(c){
       var cd=CANDS[c.dataset.id]||{};
       var r=ridiId(cd.url), nt=normTitle(cd.title_ko);
       if((r&&libRidi[r]) || (nt&&libTitle[nt])){ skipped.push(cd.title_ko||c.dataset.id); return; }
+      // 链接 = Ridi 自己的 + 勾选的其它平台 + 手填的，按「平台 + 书号」去重；平台列表跟着链接顺序走（和书库现有条目一致）
+      var urls=[], seenK={};
+      [cd.url].concat(checkedUrls(c), parseLinks(inputVal(c,'.manual-links'))).forEach(function(u){
+        if(!u) return;
+        var p=platOf(u); if(!p) return;
+        var k=p[0]+':'+p[1];
+        if(seenK[k]) return;
+        seenK[k]=1; urls.push(p[1]);
+      });
+      if(!urls.length) return;
+      var names=splitZh(zhOf(c));
+      var derivs=uniq(checkedNames(c).concat(splitList(inputVal(c,'.manual-deriv'))));
       maxId+=1;
-      added.push({ id:'b'+String(maxId).padStart(3,'0'), title_ko:cd.title_ko||'', title_zh:'',
-        platforms:cd.platforms||[], status:cd.completed?'完结':'连载', derivatives:[],
-        url:cd.url||'', verified:'已核实', updated_at:today,
-        urls:(cd.urls&&cd.urls.length?cd.urls:(cd.url?[cd.url]:[])),
-        disputed:false, feedbacks:[] });
+      var entry={ id:'b'+String(maxId).padStart(3,'0'), title_ko:cd.title_ko||'', title_zh:names[0]||'',
+        platforms:uniq(urls.map(function(u){ return platOf(u)[0]; })), status:cd.completed?'完结':'连载', derivatives:derivs,
+        url:urls[0], verified:'已核实', updated_at:today,
+        urls:urls, disputed:false, feedbacks:[] };
+      if(names.length>1){ var e2={}; Object.keys(entry).forEach(function(k){ e2[k]=entry[k]; if(k==='title_zh') e2.title_zh_aliases=names.slice(1); }); entry=e2; }
+      if(!entry.title_zh) noZh.push(entry.title_ko||c.dataset.id);
+      if(urls.length>1) nMulti++;
+      if(derivs.length) nDeriv++;
+      added.push(entry);
       if(r) libRidi[r]=1; if(nt) libTitle[nt]=1;
     });
+    if(noZh.length && !confirm('有 '+noZh.length+' 本要保留的书没填中文译名，导出后网站上只显示韩文书名：\n'+noZh.join('、')+'\n\n仍要导出？（点「取消」回去补填）')) return;
     var out=LIB.concat(added);
     dl('books.json', JSON.stringify(out, null, 2)+'\n');
     dl('books.js', booksJs(out.map(publicOf)));
     var msg='已导出 books.json 和 books.js：新增 '+added.length+' 本，书库 '+LIB.length+' → '+out.length+' 本。'
+      +'\n其中：有中文译名 '+(added.length-noZh.length)+' 本、带其它平台链接 '+nMulti+' 本、有衍生 '+nDeriv+' 本。'
       +(skipped.length?'\n已在书库里、没有重复添加 '+skipped.length+' 本：'+skipped.join('、'):'')
       +'\n注意：导出基于生成这张审核页时的书库快照（'+LIB.length+' 本）。如果之后飞书同步或状态更新又提交过新版本，上传前请重新跑一轮，以免覆盖掉新改动。'
       +'\n如果浏览器只弹了一个文件，请允许本页「多文件下载」后再点一次。';
@@ -641,6 +950,9 @@ def archive_candidates(state, cands, items):
             "date": today,
             "verdict": s.get("verdict", ""),
             "rating": ({"avg": q.get("avg"), "count": q.get("count")} if q.get("count") else None),
+            # 记住这一轮查到的东西：其它平台的同名作品、预填的中文译名（回收站里再看到它时不用重查）
+            "hits": c.get("platform_hits") or [],
+            "zh": c.get("title_zh_hint") or "",
         }
     return len(arch)
 
@@ -750,8 +1062,54 @@ def watch_html(w):
 </details>"""
 
 
-def recycle_card_html(i, e):
+def zh_row_html():
+    """中文译名输入行（预填的参考译名由页面脚本填进去）。"""
+    return ('<div class="zhrow"><span class="k">中文译名</span>'
+            '<input class="zin zhin" data-zh="1" autocomplete="off" '
+            'placeholder="填中文书名；多个用 / 分隔（第一个为主译名，其余为又名）"><span class="note"></span></div>')
+
+
+def form_rows(hits, deriv_options):
+    """审核卡上的填写区：其它平台（自动匹配到的同名作品 + 手动补链接）和衍生（勾选 + 手填）。
+       同名同作者的小说链接、同名同作者的网页漫画默认勾上；其余留给人工判断。"""
+    plats, derivs, taken = [], [], set()
+    for h in hits or []:
+        kind = h.get("kind") or "novel"
+        exact = bool(h.get("exact"))
+        who = esc(h.get("author") or "")
+        who = f"（{who}）" if who else ""
+        link = f'<a class="lk" href="{esc(h.get("url"))}" target="_blank" rel="noopener noreferrer">↗</a>'
+        if kind == "novel":
+            note = "同名同作者" if exact else "书名相同，作者不同，请核对"
+            plats.append(f'<label class="fopt"><input type="checkbox" class="plat" data-url="{esc(h.get("url"))}"'
+                         f'{" checked" if exact else ""}> <b>{esc(h.get("platform"))}</b> {esc(h.get("title"))}{who}'
+                         f'<span class="sub">{note}</span> {link}</label>')
+            continue
+        name = KAKAO_DERIV.get(kind, "漫画")
+        taken.add(name)
+        if kind == "webtoon" and exact:
+            note, on = f"同名同作者的网页漫画 → {name}", True
+        elif kind == "book":
+            note, on = "同名书籍（电子书 / 有声书），请核对", False
+        else:
+            note, on = "书名相同，作者不同，请核对", False
+        derivs.append(f'<label class="fopt"><input type="checkbox" class="deriv" data-name="{esc(name)}"'
+                      f'{" checked" if on else ""}> <b>{esc(name)}</b> {esc(h.get("title"))}{who}'
+                      f'<span class="sub">{note}</span> {link}</label>')
+    for name in deriv_options:
+        if name not in taken:
+            derivs.append(f'<label class="fopt"><input type="checkbox" class="deriv" data-name="{esc(name)}"> {esc(name)}</label>')
+    return (
+        '<div class="frow"><span class="k">其它平台</span><div class="fopts">' + "".join(plats)
+        + '<input class="zin manual-links" autocomplete="off" placeholder="手动补链接（KakaoPage / Naver / Ridi，可多个，空格分隔）">'
+        + '</div></div>'
+        '<div class="frow"><span class="k">衍生</span><div class="fopts">' + "".join(derivs)
+        + '<input class="zin manual-deriv" autocomplete="off" placeholder="其它衍生（可多个，用 / 分隔）"></div></div>')
+
+
+def recycle_card_html(i, e, deriv_options=()):
     rid = str(e.get("id") or "")
+    rows = form_rows(e.get("hits"), deriv_options)
     meta = []
     if e.get("authors"):
         meta.append(esc("、".join(e["authors"])))
@@ -773,15 +1131,17 @@ def recycle_card_html(i, e):
   </div>
   {stats}
   <div class="links"><a class="go" href="{esc(e.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a></div>
+  {zh_row_html()}{rows}
   <div class="decide"><button class="btn keep" data-v="keep">保留（加回书库）</button></div>
 </article>"""
 
 
-def card_html(i, c, s):
+def card_html(i, c, s, deriv_options=()):
     v = s.get("verdict", "")
     q = s.get("quality") or {}
     sig = q.get("signals") or {}
     rating = (c.get("ratings") or [{}])[0]
+    rows = form_rows(c.get("platform_hits"), deriv_options)
     evidence = flat_evidence(s)
     hits = []
     for tag, key in (("文笔", "writingHits"), ("套路", "clicheHits"), ("更新", "updateHits")):
@@ -813,6 +1173,8 @@ def card_html(i, c, s):
         stats = '<div class="stats">Ridi 暂无评分</div>'
 
     old_flag = ' <span class="badge v-wait">老书/修订版</span>' if sig.get("old_reissue") else ""
+    if c.get("prev_verdict"):
+        old_flag += f' <span class="badge v-wait">重审 · 上次判定 {esc(c["prev_verdict"])}</span>'
     alt_html = "".join(
         f'<a class="go alt" href="{esc(x.get("url"))}" target="_blank" rel="noopener noreferrer">'
         f'{"套装" if x.get("is_set") else "另一版本"}：{esc(x.get("title"))} ↗</a>'
@@ -832,6 +1194,7 @@ def card_html(i, c, s):
   <div class="why"><b>为什么是这个判定：</b>{esc(s.get('reason'))}</div>
   {ev_html}
   <div class="links"><a class="go" href="{esc(c.get('url'))}" target="_blank" rel="noopener noreferrer">Ridi 直达 ↗</a>{alt_html}</div>
+  {zh_row_html()}{rows}
   <div class="decide">
     <button class="btn keep" data-v="keep">保留</button>
     <button class="btn del" data-v="del">删除</button>
@@ -844,13 +1207,20 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
     items = screened.get("items", [])
     rows = [(VERDICT_ORDER.get(s.get("verdict"), 9), c, s) for c, s in zip(cands, items)]
     rows.sort(key=lambda x: x[0])
-    body = "".join(card_html(i, c, s) for i, (_, c, s) in enumerate(rows, 1))
     n = {k: sum(1 for _, _, s in rows if s.get("verdict") == k) for k in ("待定", "收", "优先收", "剔除")}
     lib = lib or []
     recycle = recycle or []
+    # 衍生勾选项 = 书库里出现过的衍生类型（按出现次数排序），和飞书表里的选项保持一致
+    freq = {}
+    for b in lib:
+        for d in b.get("derivatives") or []:
+            if d:
+                freq[d] = freq.get(d, 0) + 1
+    deriv_options = [d for d, _ in sorted(freq.items(), key=lambda kv: (-kv[1], kv[0]))]
+    body = "".join(card_html(i, c, s, deriv_options) for i, (_, c, s) in enumerate(rows, 1))
     recycle_html = ""
     if recycle:
-        rc = "".join(recycle_card_html(i, e) for i, e in enumerate(recycle, 1))
+        rc = "".join(recycle_card_html(i, e, deriv_options) for i, e in enumerate(recycle, 1))
         recycle_html = f"""<details class="recycle" id="recycle">
   <summary>以前看过 / 删过的（回收站）· {len(recycle)} 本 <span class="sub">只记抓取时的快照（状态、评分不会自动更新）；想收回就点「保留」，会跟着导出进书库，不点就不用管</span></summary>
   <div class="recycle-list">{rc}</div>
@@ -877,9 +1247,20 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
         return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
     lib_json, cand_json = embed(lib), embed(cand_payload)
+    # 预填的中文译名：本轮候选的 + 回收站里记过的（页面脚本拿它填进输入框；manual = zh_hints.json 人工译名，mt = 机器翻译）
+    zh_map = {}
+    for c in cands:
+        if c.get("title_zh_hint"):
+            zh_map[str(c.get("ridi_id") or c.get("id"))] = {"zh": c["title_zh_hint"], "src": c.get("hint_src") or ""}
+    for e in recycle:
+        rid = str(e.get("id") or "")
+        if rid not in zh_map and e.get("zh"):
+            zh_map[rid] = {"zh": e["zh"], "src": "manual"}
+    zh_json = embed(zh_map)
     empty_tip = ('' if rows else
                  '<div class="tip"><b>本轮没有新候选：</b>榜单范围里的书都已收录或已抓过。'
                  '想继续找，换 period=DAILY / MONTHLY，或把 offset 往后翻再跑；'
+                 '上一轮没审完 / 审核页过期了，把 recheck 填成 30 再跑一次，会把那些书重新列出来。'
                  '下面的复评提醒和回收站照常可用。</div>\n')
     page = f"""<!doctype html>
 <html lang="zh-CN">
@@ -892,8 +1273,8 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 <body>
 <div class="wrap">
 <h1>候选审核页</h1>
-<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>，点蓝色「Ridi 直达 ↗」看原站，再点「保留 / 删除」；没把握就空着（空着=先不动）。</p>
-{empty_tip}<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
+<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>，点蓝色「Ridi 直达 ↗」看原站，核对「中文译名 / 其它平台 / 衍生」（已尽量预填，虚线框 = 参考译名），再点「保留 / 删除」；没把握就空着（空着=先不动）。</p>
+{empty_tip}<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载新的 <b>books.json</b> 和 <b>books.js</b>（已把「保留」的书连同你核对过的中文译名、其它平台链接、衍生并进现有 {len(lib)} 本里），把它们传到自己 GitHub 仓库覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
 {watch_html(watch_info)}
 <div class="chips" id="chips">
   <button class="chip on" data-f="all">全部 ({len(rows)})</button>
@@ -902,6 +1283,7 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
   <button class="chip" data-f="drop">剔除 ({n['剔除']})</button>
   <button class="chip" data-f="undecided">还没标的</button>
   <button class="chip" data-f="del">已标删除</button>
+  <button class="chip" data-f="nozh">没填译名</button>
 </div>
 <div id="cands">
 {body}
@@ -918,6 +1300,7 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 </div></div>
 <script id="lib-json" type="application/json">{lib_json}</script>
 <script id="cand-json" type="application/json">{cand_json}</script>
+<script id="zh-json" type="application/json">{zh_json}</script>
 {SCRIPT}
 </body>
 </html>"""
@@ -950,6 +1333,10 @@ def main():
                     help="每本另抓几页最新评论（sort=recent，每页 20 条，默认 1 页）")
     ap.add_argument("--watch-batch", type=int, default=10,
                     help="每轮复评抽检几本在库连载书（只提醒不改库；0=关闭抽检，默认 10）")
+    ap.add_argument("--recheck", type=int, default=0,
+                    help="把档案里最近抓过的 N 本重新按完整候选审一遍（上一轮没审完 / 审核页过期时用；0=不重审）")
+    ap.add_argument("--no-cross", action="store_true", help="不去 Naver / KakaoPage 搜同名作品（默认会搜）")
+    ap.add_argument("--no-mt", action="store_true", help="不用机器翻译预填中文书名（默认 zh_hints.json 里没有的书会机器翻译）")
     ap.add_argument("--rules", default="screen/filter_rules.mjs")
     ap.add_argument("--out", default="review.html")
     a = ap.parse_args()
@@ -962,7 +1349,8 @@ def main():
     # ① 抓取。0 本新候选不算失败：照常抽检、出一页说明，工作流不会再因为「榜单都抓过了」亮红叉
     src = collect_candidates(a)
     if not src["candidates"]:
-        print("[notice] 这一轮没有抓到新候选（榜单里的书都收录或抓过了）：换 period=DAILY / MONTHLY，或把 offset 往后翻再跑")
+        print("[notice] 这一轮没有抓到新候选（榜单里的书都收录或抓过了）：换 period=DAILY / MONTHLY，或把 offset 往后翻再跑；"
+              "上一轮没审完 / 审核页过期，就把 recheck 填成 30 重跑")
 
     tmp = Path(tempfile.mkdtemp(prefix="screen_"))
     cand_path, scr_path = tmp / "candidates.json", tmp / "screened.json"
