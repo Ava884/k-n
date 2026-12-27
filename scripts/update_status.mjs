@@ -9,8 +9,8 @@
 //   5. 恢复更新后，下一轮会自动改回连载（双向自纠）。
 // 本脚本不修改除 status 和 updated_at 以外的任何字段（updated_at 仅在 status 实际变化时刷新）。
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 const BASE_PATH = resolve(process.cwd(), 'books.json');
@@ -504,7 +504,19 @@ export async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// 入口判断：两边都取真实路径再比。原来的 import.meta.url === pathToFileURL(argv[1]) 在 Windows 目录联接 / 映射盘 /
+// 短文件名下会不相等（Node 把模块解析成了真实路径）→ main() 静默不执行，退出码还是 0
+function isMain() {
+  try {
+    if (!process.argv[1]) return false;
+    const real = p => {
+      const r = process.platform === 'win32' ? realpathSync.native(p) : realpathSync(p);
+      return process.platform === 'win32' ? r.toLowerCase() : r;
+    };
+    return real(process.argv[1]) === real(fileURLToPath(import.meta.url));
+  } catch { return false; }
+}
+if (isMain()) {
   main().catch(e => {
     console.error(e);
     process.exit(1);
