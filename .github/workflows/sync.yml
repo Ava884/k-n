@@ -4,7 +4,7 @@ on:
   schedule:
     # 每 3 小时一次（UTC），分钟定在 :40：对应北京时间 08:40/11:40/14:40/17:40/20:40/23:40/02:40/05:40，比整点（09/12/15/18/21/00/03/06 点）提前 20 分钟，也避开了整点的高负载
     # 注意：GitHub 的 schedule 只会在预定时间“之后”尽量触发（不会提前），实际可能有延迟、每天次数也可能少于 8 次；需要立刻生效请手动 Run workflow
-    # 每次约 3 次飞书接口调用（取 token + 读两张表），每月约 700+ 次，留足个人版月额度余量
+    # 每次约 4 次飞书接口调用（取 token + 读两张表 + 读提交表的字段选项），每月约 1000 次以内，留足个人版月额度余量
     - cron: '40 */3 * * *'
   workflow_dispatch: {}
 
@@ -41,7 +41,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add books.json books.js
+          # books.json / books.js 是书库；screen/vocab.json 是飞书字段选项（审核页的衍生 / 平台勾选项）
+          git add books.json books.js screen/vocab.json
           if git diff --cached --quiet; then
             echo "无变化，跳过提交"
           else
