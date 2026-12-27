@@ -196,8 +196,11 @@ def load_zh_hints(here):
         return {}
 
 
-def book_from_detail(j, bid):
-    """单本详情接口 /v2/books/{id} → 榜单接口同款的 book 字典（重审用）。两边字段名不一样，这里做映射。"""
+def book_from_detail(j, bid, publish_date=""):
+    """单本详情接口 /v2/books/{id} → 榜单接口同款的 book 字典（重审用）。两边字段名不一样，这里做映射。
+       详情接口只给汇总评分 rating{score,count}（没有 1~5 星分布），记在 rating_agg 里，
+       由 to_candidate 在没有分布时兜底使用 —— 否则评分会退化成「只用抓到的低分评论算平均」，新书会被算成 2 分。
+       publish_date 传档案里记的出版日（和上一轮审核页一致）；没传就用详情里的上架日 registeredAt。"""
     d = j.get("data") or {}
     md = d.get("metadata") or {}
     title = str(md.get("seriesTitle") or "").strip()
@@ -205,12 +208,15 @@ def book_from_detail(j, bid):
     intro = [html.unescape(re.sub(r"<[^>]+>", " ", str(x.get("html") or ""))).strip()
              for x in ((d.get("content") or {}).get("descriptions") or [])
              if isinstance(x, dict) and x.get("type") == "intro"]
+    rt = d.get("rating") or {}
+    agg = {"count": int(rt.get("count") or 0), "score": float(rt.get("score") or 0)} if rt.get("count") else None
     return {"book_id": bid, "title": title, "authors": d.get("authors") or [], "categories": d.get("categories") or [],
-            "publication_date": f"{reg[:4]}-{reg[4:6]}-{reg[6:8]}" if len(reg) >= 8 else "",
+            "publisher": {"name": (md.get("publisher") or {}).get("name") or ""},
+            "publication_date": publish_date or (f"{reg[:4]}-{reg[4:6]}-{reg[6:8]}" if len(reg) >= 8 else ""),
             "introduction": {"description": "\n".join(x for x in intro if x)},
             "serial": {"title": title, "total": md.get("seriesOpenedNonTrialCount"),
                        "completion": bool(md.get("seriesIsComplete"))},
-            "set": bool(md.get("isSetBook")), "ratings": []}
+            "set": bool(md.get("isSetBook")), "ratings": [], "rating_agg": agg}
 
 
 # 同一作品的不同版本/套装标记：只剥这些（개정판 | 진혼기 → 진혼기）。
@@ -354,6 +360,9 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
     desc = (intro.get("description") or "").strip() if isinstance(intro, dict) else ""
     dist = summary.get("buyerRatingDistribution")
     count, avg = dist_to_stats(book.get("ratings"))
+    agg = book.get("rating_agg") or {}
+    if not count and agg.get("count") and agg.get("score"):
+        count, avg = int(agg["count"]), round(float(agg["score"]), 3)
     if not count and dist:
         count = sum(int(x or 0) for x in dist)
         avg = round(sum((i + 1) * int(x or 0) for i, x in enumerate(dist)) / count, 3) if count else None
@@ -485,7 +494,7 @@ def collect_candidates(a):
             if not bid or bid in known:
                 continue
             try:
-                b = book_from_detail(http_json(f"{API}/v2/books/{bid}"), bid)
+                b = book_from_detail(http_json(f"{API}/v2/books/{bid}"), bid, publish_date=e.get("publish_date") or "")
                 if not b["title"]:
                     raise RuntimeError("详情里没有书名")
             except Exception as ex:
