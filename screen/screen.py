@@ -868,6 +868,8 @@ def collect_candidates(a):
               f"（跳过已收录/已抓过 {skipped_known} 本 / 同名版本 {skipped_ver} 本 / 套装 {skipped_set} 本 / 未完结 {skipped_ongoing} 本）")
 
     # 重审：把档案里最近抓过的 N 本重新按完整候选走一遍（上一轮没审完 / 审核页过期时用，不算新候选）
+    new_taken = len(picked)          # 榜单里挑出的新候选数（页面顶部「这页怎么来的」要显示）
+    recheck_taken = 0
     if a.recheck > 0:
         arch = state.setdefault("archive", {})
         re_picked = []
@@ -891,7 +893,8 @@ def collect_candidates(a):
                      "set": False, "ratings": []}
             re_picked.append({"b": b, "id": bid, "title": b["title"], "rank": 0, "alts": [], "prev": e.get("verdict") or ""})
             time.sleep(0.25)
-        print(f"[recheck] 重审最近 {len(re_picked)} 本已抓过的")
+        recheck_taken = len(re_picked)
+        print(f"[recheck] 重审最近 {recheck_taken} 本已抓过的")
         picked += re_picked
 
     cands = []
@@ -992,7 +995,8 @@ def collect_candidates(a):
     # 从此既不再当候选、也不出现在回收站。
     return {
         "fetched_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
-        "source": {"platform": "ridi", "category": "1750 판타지 웹소설", "period": a.period, "offset": a.offset},
+        "source": {"platform": "ridi", "category": "1750 판타지 웹소설", "period": a.period, "offset": a.offset,
+                   "count": a.count, "new_taken": new_taken, "recheck": a.recheck, "recheck_taken": recheck_taken},
         "candidates": cands,
         "new_ids": [c["ridi_id"] for c in cands],
         "extra_ids": extra_ids,   # 被「换成评论更多版本」替换掉的原版本书号，也要记成已抓过，免得下轮又出现
@@ -2112,6 +2116,27 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
                  '想继续找，换 period=DAILY / MONTHLY，或把 offset 往后翻再跑；'
                  '上一轮没审完 / 审核页过期了，把 recheck 填成 30 再跑一次，会把那些书重新列出来。'
                  '下面的复评提醒和回收站照常可用。</div>\n')
+    # 页面顶部「这页怎么来的」：把 count / recheck 的作用写在页面上，免得只出 1 本时一头雾水
+    si = src.get("source") or {}
+    src_note = ""
+    if si:
+        nt = si.get("new_taken")
+        nt = len(cands) if nt is None else nt
+        rc = si.get("recheck") or 0
+        rct = si.get("recheck_taken") or 0
+        bits = [f"进页面的书 = <b>新候选 {nt} 本</b>（count={esc(si.get('count', ''))}，"
+                f"来源 Ridi {esc(si.get('period', ''))} 榜 offset={esc(si.get('offset', 0))}）"]
+        if rc:
+            bits.append(f"＋ 重审最近 <b>{esc(rc)}</b> 本里实际取到 <b>{rct}</b> 本（recheck={esc(rc)}）")
+        small_tip = ""
+        if nt == 0:
+            small_tip = ("<br><b>为什么只有这几本：</b>榜单这段里本轮没有新候选（都被「已收录 / 已抓过 / 连载未完结」跳过），"
+                         "页面上的书全部来自你填的 recheck。想一次多审几本：把 Workflow 的 <b>recheck 填 30</b> 重跑；"
+                         "想看榜单里的新书：<b>period 换 DAILY / MONTHLY</b>，或把 <b>offset</b> 往后填。")
+        src_note = ('<div class="tip srcnote"><b>这页怎么来的：</b>' + " ".join(bits)
+                    + "。<br>Workflow 里两个数字是分开的：<b>count</b> = 从榜单挑多少本<b>新</b>候选；"
+                      "<b>recheck</b> = 把档案里最近 N 本<b>已抓过</b>的重新抓评论、重新出页。两个互不影响——"
+                      "count 填 30、recheck 填 1、又碰上榜单没新书时，页面就只有 1 本。" + small_tip + "</div>")
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -2123,7 +2148,8 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 <body>
 <div class="wrap">
 <h1>候选审核页</h1>
-<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>。每张卡：先看标题和判定理由，点「Ridi 直达 ↗」看原站，核对「中文译名 / 其它平台 / 衍生」（已尽量预填：虚线框 = 参考译名，绿色胶囊 = 默认勾上，点一下取消；写「请核对」的是程序没把握的），最后点卡片底部「保留 / 删除」；评论证据默认折叠，想细看再点开；没把握就空着（空着=先不动）。</p>
+<p class="lead">抓取时间 {esc(src.get('fetched_at'))} ｜ 规则版本 {esc(screened.get('rules_version'))} ｜ 共 {len(rows)} 本：待定 {n['待定']}、收/优先收 {n['收'] + n['优先收']}、剔除 {n['剔除']}。<b>待定的排在最前</b>。每张卡：先看标题和判定理由，点「Ridi 直达 ↗」看原站，核对「中文译名 / 其它平台 / 衍生」（已尽量预填：虚线框 = 参考译名，绿色胶囊 = 默认勾上，点一下取消；写「请核对」的是程序没把握的），最后点卡片底部「保留 / 删除」；每张卡都会显示「评论（来源：Ridi）共抓取 N 条…」折叠区，点开能看抽样原文或命中证据；没把握就空着（空着=先不动）。</p>
+{src_note}
 {empty_tip}<div class="tip">审核口径：<b>题材</b>看叙事重心是不是「人/脑洞机制」，全是建国打仗外交就删；<b>封面主视觉出现女性角色 → 直接删，不用看内容</b>；老书/修订版/新出电子书口碑低先留着观察。<br>审完点底部<b>「导出书库」</b>，会下载 <b>books.json</b>、<b>books.js</b> 和 <b>reviewed.json</b>（前两个是书库，已把「保留」的书连同你核对过的中文译名、其它平台链接、衍生并进现有 {len(lib)} 本里；reviewed.json 记你点过「删除」的书，回收站靠它）。把它们一起传到 GitHub 仓库根目录覆盖即可；不想自己传就点「复制删除名单」把结果发出来。</div>
 {watch_html(watch_info)}
 <div class="chips" id="chips">
