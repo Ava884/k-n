@@ -46,6 +46,45 @@ def show(tag, status, body, n=400):
         print(body[:n].replace("\n", "\\n"))
 
 
+def request(url, headers=None, data=None, timeout=20, tries=1):
+    """GET（data=None）或 POST JSON（data=dict）；返回 (status, body)。"""
+    last = None
+    for _ in range(tries):
+        try:
+            hdrs = {"User-Agent": UA, "Accept": "application/json", **(headers or {})}
+            body = None
+            if data is not None:
+                body = json.dumps(data).encode("utf-8")
+                hdrs["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=body, headers=hdrs,
+                                         method="POST" if data is not None else "GET")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+        except Exception as e:
+            last = e
+            time.sleep(1)
+    return None, f"ERROR {type(last).__name__}: {last}"
+
+
+def find_key_obj(o, required):
+    """递归找第一个同时含 required 里所有 key 的 dict。"""
+    if isinstance(o, dict):
+        if all(k in o for k in required):
+            return o
+        for v in o.values():
+            r = find_key_obj(v, required)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = find_key_obj(v, required)
+            if r is not None:
+                return r
+    return None
+
+
 def find_ids_from_books(books_path):
     k = n = ""
     try:
@@ -78,13 +117,21 @@ def probe_kakao(series_id):
         try:
             j = json.loads(body)
             jd = j.get("result") or j
-            flat = json.dumps(jd, ensure_ascii=False)
-            for kw in ("comment", "review", "rating", "star", "한줄평", "댓글", "별점"):
-                if kw.lower() in flat.lower():
-                    idx = flat.lower().find(kw.lower())
-                    print(f"    overview 里出现 {kw!r}: …{flat[max(0, idx-80):idx+120]}…")
-        except Exception:
-            pass
+            c = find_key_obj(jd, ["comment_count"]) or {}
+            print("    overview 概要:", {k: c.get(k) for k in
+                                        ("view_count", "rating_count", "rating_sum", "comment_count", "rating", "star")})
+            if c:
+                try:
+                    avg10 = round(float(c.get("rating_sum") or 0) / float(c.get("rating_count") or 1), 2)
+                    print(f"    rating_sum/rating_count = {avg10}（看是 10 分制还是别的）")
+                except Exception:
+                    pass
+            pv = c.get("preview") or jd.get("preview")
+            if pv is not None:
+                print("    preview（含排序选项/一条预览评论）:")
+                print("      ", json.dumps(pv, ensure_ascii=False)[:1800])
+        except Exception as ex:
+            print("    overview JSON 解析失败:", ex)
 
     # 2) 抓 content 页的 JS bundle，扒和评论/评分有关的接口路径与 GraphQL 名字
     st, html = get(f"https://page.kakao.com/content/{series_id}", KAKAO_HDRS, timeout=30)
@@ -103,6 +150,7 @@ def probe_kakao(series_id):
     paths = set()
     gql_ctx = []
     kw_ctx = []
+    deep_ctx = []
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -110,6 +158,11 @@ def probe_kakao(series_id):
         for m in re.findall(r"api/gateway/api/v\d+(?:/[A-Za-z0-9_\-]+)+", js):
             if re.search(r"comment|review|rating|star|evaluat|reaction|like", m, re.I):
                 paths.add(m)
+        if len(deep_ctx) < 5:
+            for m in re.finditer(r"community/list/comment", js):
+                deep_ctx.append(js[max(0, m.start() - 900):m.start() + 700].replace("\n", " "))
+                if len(deep_ctx) >= 5:
+                    break
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -125,6 +178,9 @@ def probe_kakao(series_id):
     print(f"\n    扒到 {len(paths)} 个和评论/评分有关的 REST 路径：")
     for p in sorted(paths)[:40]:
         print("      ", p)
+    print(f"\n    community/list/comment 调用上下文（最多 5 段，看参数名/GET还是POST）：")
+    for c in deep_ctx[:5]:
+        print("      ---", c[:1400])
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -139,26 +195,30 @@ def probe_kakao(series_id):
         if len(seen) >= 25:
             break
 
-    # 3) 猜几个常见评论地址试一下（只看状态 + 片段；404/400 很正常）
-    guesses = [
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/comments?page=0&size=20&sort=RECENT",
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/comments?page=0&size=20&sort=LIKE",
-        f"{BFF}/api/gateway/api/v2/content/{series_id}/comments?page=0&size=20&sort=RECENT",
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/comment?page=0&size=20&sort=RECENT",
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/review?page=0&size=20&sort=RECENT",
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/reviews?page=0&size=20",
-        f"{BFF}/api/gateway/api/v1/comment?series_id={series_id}&page=0&size=20",
-        f"{BFF}/api/gateway/api/v1/content/{series_id}/rating",
+    # 3) 用 JS 里扒到的真实接口（v8/store/community/list/comment）试评论列表：GET / POST 和几种参数名都试
+    sid = int(series_id) if str(series_id).isdigit() else series_id
+    lc = f"{BFF}/api/gateway/api/v8/store/community/list/comment"
+    attempts = [
+        ("GET ?series_id&page=0&size=20&sort=RECENT", lc + f"?series_id={sid}&page=0&size=20&sort=RECENT", None),
+        ("GET ?series_id&page=0&size=20&sort=LIKE", lc + f"?series_id={sid}&page=0&size=20&sort=LIKE", None),
+        ("POST {series_id,page:0,size:20,sort:'RECENT'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "RECENT"}),
+        ("POST {series_id,page:0,size:20,sort:'LIKE'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "LIKE"}),
+        ("POST {series_id,page:0,size:20,sort:'BEST'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "BEST"}),
+        ("POST {series_id,page:0,size:20,sort:'RECENT',direction:'DESC'}", lc,
+         {"series_id": sid, "page": 0, "size": 20, "sort": "RECENT", "direction": "DESC"}),
+        ("POST {series_id,page:0,size:20}", lc, {"series_id": sid, "page": 0, "size": 20}),
+        ("POST {seriesId,page:0,size:20,sort:'RECENT'}", lc,
+         {"seriesId": sid, "page": 0, "size": 20, "sort": "RECENT"}),
     ]
-    print("\n    猜地址试探（非 404 的才打印响应）：")
-    for u in guesses:
-        st3, b3 = get(u, KAKAO_HDRS, timeout=15, tries=1)
-        short = u.split("kakao.com")[1]
-        if st3 not in (404, 405):
-            show(f"GUESS {short}", st3, b3, 600)
-        else:
-            print(f"      {short} → HTTP {st3}")
-        time.sleep(0.2)
+    print("\n    用真实接口 list/comment 试评论列表：")
+    for tag, u, data in attempts:
+        st3, b3 = request(u, KAKAO_HDRS, data=data, timeout=20)
+        print(f"      {tag} → HTTP {st3}")
+        if st3 == 200 and b3:
+            show(f"LIST-COMMENT {tag}", st3, b3, 1000)
+        elif st3 not in (404, 405) and b3:
+            print("         ", str(b3)[:300].replace("\n", "\\n"))
+        time.sleep(0.25)
 
 
 def probe_naver(product_no):
