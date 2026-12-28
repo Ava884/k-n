@@ -90,7 +90,8 @@
 "425717691",
 "1377174012",
 "425649095",
-"425614647"
+"425614647",
+"425698830"
 ],
 "archive": {
 "ridi:2065146504": {
@@ -383,8 +384,8 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
-"verdict": "收",
+"date": "2026-12-29",
+"verdict": "待定",
 "rating": {
 "avg": 4.5,
 "count": 2
@@ -411,7 +412,155 @@
 "amatch": true
 }
 ],
-"zh": "重生的天才科学家垄断了未来技术"
+"zh": "重生的天才科学家垄断了未来技术",
+"author": {
+"level": "red",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "<전설 속 능력으로 사상최강> 세트",
+"url": "https://ridibooks.com/books/111170382",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"정통 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "요리하는 소드마스터",
+"url": "https://ridibooks.com/books/1377056146",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<범죄의 신> 세트",
+"url": "https://ridibooks.com/books/111170325",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "요리하는 소드마스터",
+"url": "https://series.naver.com/novel/detail.series?productNo=3113295",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "범죄의 신",
+"url": "https://series.naver.com/novel/detail.series?productNo=2381847",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "전설 속 능력으로 사상최강",
+"url": "https://series.naver.com/novel/detail.series?productNo=9275199",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "요리하는 소드마스터 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=3491066",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "전설 속 능력으로 사상최강 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=10072623",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "내 사랑 바바리 총각 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=59376",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "KakaoPage",
+"title": "요리하는 소드마스터",
+"url": "https://page.kakao.com/content/50559477",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "범죄의 신",
+"url": "https://page.kakao.com/content/48219875",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "전설 속 능력으로 사상최강",
+"url": "https://page.kakao.com/content/59001527",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "요리하는 소드마스터 [단행본]",
+"url": "https://page.kakao.com/content/62494420",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "단 하나의 이유",
+"url": "https://page.kakao.com/content/48755541",
+"cats": [
+"로맨스"
+],
+"adult": false,
+"flag": "red"
+}
+],
+"red": 1,
+"yellow": 0
+}
 },
 "ridi:2107169625": {
 "platform": "ridi",
@@ -465,7 +614,7 @@
 "completed": true,
 "episodes": 201,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": null,
 "hits": [
@@ -490,7 +639,179 @@
 "amatch": true
 }
 ],
-"zh": "只是做了康复训练，却获得了龙之力"
+"zh": "只是做了康复训练，却获得了龙之力",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "멸망한 세계의 네크로맨서",
+"url": "https://ridibooks.com/books/425236187",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "고귀한 헌터로 착각당했다",
+"url": "https://ridibooks.com/books/425535810",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "뇌전검왕 SSS급 헌터되다",
+"url": "https://ridibooks.com/books/425325483",
+"cats": [
+"퓨전 판타지",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "게임 속 기연이 너무 많다",
+"url": "https://ridibooks.com/books/425598405",
+"cats": [
+"현대 판타지",
+"판타지 웹소설",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "천마신교 절대기재",
+"url": "https://ridibooks.com/books/2313047478",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "나노칩으로 게임 최강",
+"url": "https://ridibooks.com/books/425315140",
+"cats": [
+"게임 판타지",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<주인공이 자꾸자꾸 부활함> 세트",
+"url": "https://ridibooks.com/books/111167974",
+"cats": [
+"퓨전 판타지",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "행운빨로 레벨업",
+"url": "https://ridibooks.com/books/6311093582",
+"cats": [
+"게임 판타지",
+"판타지 e북",
+"퓨전 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "멸망한 세계의 네크로맨서 [외전포함]",
+"url": "https://series.naver.com/novel/detail.series?productNo=5336068",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "나노칩으로 게임 최강",
+"url": "https://series.naver.com/novel/detail.series?productNo=6683924",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "고귀한 헌터로 착각당했다",
+"url": "https://series.naver.com/novel/detail.series?productNo=11134550",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "뇌전검왕 SSS급 헌터되다",
+"url": "https://series.naver.com/novel/detail.series?productNo=4117232",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "게임 속 기연이 너무 많다",
+"url": "https://series.naver.com/novel/detail.series?productNo=12849034",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "천마신교 절대기재 [독점]",
+"url": "https://series.naver.com/novel/detail.series?productNo=10462070",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "주인공이 자꾸자꾸 부활함",
+"url": "https://series.naver.com/novel/detail.series?productNo=4671972",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "행운빨로 레벨업",
+"url": "https://series.naver.com/novel/detail.series?productNo=11304189",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:2065163733": {
 "platform": "ridi",
@@ -534,7 +855,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 2.0,
@@ -562,7 +883,76 @@
 "amatch": true
 }
 ],
-"zh": "觉醒了台风之眼"
+"zh": "觉醒了台风之眼",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "탈옥한 천재마법사",
+"url": "https://ridibooks.com/books/425698421",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "무지개를 보는 천재마법사 [독점]",
+"url": "https://series.naver.com/novel/detail.series?productNo=9432344",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "은하계를 각성했다",
+"url": "https://series.naver.com/novel/detail.series?productNo=12187588",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "탈옥한 천재마법사 [독점]",
+"url": "https://series.naver.com/novel/detail.series?productNo=6699553",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "탈옥한 천재마법사",
+"url": "https://page.kakao.com/content/61611291",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "탈옥한 천재마법사[단행본]",
+"url": "https://page.kakao.com/content/71358256",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:3092055406": {
 "platform": "ridi",
@@ -616,14 +1006,15 @@
 "completed": true,
 "episodes": 300,
 "publish_date": "2025-12-01",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
 "avg": 4.9,
 "count": 2114
 },
 "hits": [],
-"zh": "演员大人终于迎来奇点"
+"zh": "演员大人终于迎来奇点",
+"author": null
 },
 "ridi:1534080110": {
 "platform": "ridi",
@@ -667,7 +1058,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.9,
@@ -695,7 +1086,13 @@
 "amatch": true
 }
 ],
-"zh": "末世的吞噬才能者"
+"zh": "末世的吞噬才能者",
+"author": {
+"level": "none",
+"works": [],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:2036110707": {
 "platform": "ridi",
@@ -749,7 +1146,7 @@
 "completed": true,
 "episodes": 250,
 "publish_date": "2026-12-21",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.0,
@@ -777,7 +1174,51 @@
 "amatch": true
 }
 ],
-"zh": "重生后发现人生很简单，就是弟弟有问题"
+"zh": "重生后发现人生很简单，就是弟弟有问题",
+"author": {
+"level": "yellow",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "SSS급 여왕을 품고 각성했다",
+"url": "https://ridibooks.com/books/120101738",
+"cats": [
+"현대 판타지",
+"판타지 웹소설"
+],
+"adult": true,
+"flag": "yellow"
+},
+{
+"platform": "NaverSeries",
+"title": "레전드 걸그룹 멤버의 남편이 되었다",
+"url": "https://series.naver.com/novel/detail.series?productNo=15127249",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "SSS급 여왕을 품고 각성했다",
+"url": "https://series.naver.com/novel/detail.series?productNo=13954607",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "SSS급 여왕을 품고 각성했다 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=14237249",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+}
+],
+"red": 0,
+"yellow": 1
+}
 },
 "ridi:425500328": {
 "platform": "ridi",
@@ -790,7 +1231,7 @@
 "completed": true,
 "episodes": 450,
 "publish_date": "2025-01-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
 "avg": 4.7,
@@ -838,7 +1279,8 @@
 "amatch": true
 }
 ],
-"zh": "贫民窟的天才作家"
+"zh": "贫民窟的天才作家",
+"author": null
 },
 "ridi:425718993": {
 "platform": "ridi",
@@ -851,7 +1293,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.0,
@@ -879,7 +1321,13 @@
 "amatch": true
 }
 ],
-"zh": "回归后买下了老东家"
+"zh": "回归后买下了老东家",
+"author": {
+"level": "none",
+"works": [],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:425717191": {
 "platform": "ridi",
@@ -892,7 +1340,7 @@
 "completed": true,
 "episodes": 204,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.7,
@@ -920,7 +1368,174 @@
 "amatch": true
 }
 ],
-"zh": "成为了无限觉醒猎人"
+"zh": "成为了无限觉醒猎人",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "태양계가 내 아공간보다 작음",
+"url": "https://ridibooks.com/books/425548393",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<초공간조작 VVIP 짐꾼> 세트",
+"url": "https://ridibooks.com/books/111169222",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"퓨전 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "내 탑만 클리어",
+"url": "https://ridibooks.com/books/425690146",
+"cats": [
+"현대 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "초월급 피지컬로 돌아왔다",
+"url": "https://ridibooks.com/books/425642063",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "초공간조작 VVIP 짐꾼",
+"url": "https://series.naver.com/novel/detail.series?productNo=9138237",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "태양계가 내 아공간보다 작음",
+"url": "https://series.naver.com/novel/detail.series?productNo=11693439",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "초월급 피지컬로 돌아왔다",
+"url": "https://series.naver.com/novel/detail.series?productNo=13118380",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "내 탑만 클리어",
+"url": "https://series.naver.com/novel/detail.series?productNo=14511085",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "초공간조작 VVIP 짐꾼 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=10122216",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "태양계가 내 아공간보다 작음 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=13041458",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "초월급 피지컬로 돌아왔다 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=14380345",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "KakaoPage",
+"title": "초공간조작 VVIP 짐꾼",
+"url": "https://page.kakao.com/content/61639256",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "태양계가 내 아공간보다 작음",
+"url": "https://page.kakao.com/content/65707977",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "초월급 피지컬로 돌아왔다",
+"url": "https://page.kakao.com/content/68177787",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "내 탑만 클리어",
+"url": "https://page.kakao.com/content/70937948",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "초공간조작 VVIP 짐꾼 [단행본]",
+"url": "https://page.kakao.com/content/62684006",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:5958046655": {
 "platform": "ridi",
@@ -933,7 +1548,7 @@
 "completed": true,
 "episodes": 545,
 "publish_date": "2026-12-02",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.8,
@@ -951,7 +1566,198 @@
 "amatch": true
 }
 ],
-"zh": "三流门派大师兄"
+"zh": "三流门派大师兄",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "절대천왕",
+"url": "https://ridibooks.com/books/6311114558",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "강호제일 해결사",
+"url": "https://ridibooks.com/books/6311114489",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "진고영전기",
+"url": "https://ridibooks.com/books/6311114567",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "광룡기",
+"url": "https://ridibooks.com/books/3214035298",
+"cats": [
+"액션/무협",
+"웹툰",
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "무적호위",
+"url": "https://ridibooks.com/books/6311119656",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "암천제",
+"url": "https://ridibooks.com/books/6311116079",
+"cats": [
+"무협 소설",
+"판타지 웹소설",
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "천풍전설",
+"url": "https://ridibooks.com/books/6311117450",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "마법서생",
+"url": "https://ridibooks.com/books/6311115092",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "마정록",
+"url": "https://ridibooks.com/books/6311114517",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "무림맹주 막내제자",
+"url": "https://ridibooks.com/books/6311119217",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "천옥대공 진조여휘",
+"url": "https://ridibooks.com/books/6311114591",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "천사혈성",
+"url": "https://ridibooks.com/books/6311114582",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "귀환천하",
+"url": "https://ridibooks.com/books/6311119202",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "쌍룡기",
+"url": "https://ridibooks.com/books/6311114537",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "무적호위",
+"url": "https://series.naver.com/novel/detail.series?productNo=3114121",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "귀환천하",
+"url": "https://series.naver.com/novel/detail.series?productNo=3950788",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:425711727": {
 "platform": "ridi",
@@ -964,7 +1770,7 @@
 "completed": true,
 "episodes": 150,
 "publish_date": "2026-12-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.5,
@@ -982,7 +1788,176 @@
 "amatch": true
 }
 ],
-"zh": "被退休的特种要员继承了版税"
+"zh": "被退休的特种要员继承了版税",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "시간 정지로 다 죽임",
+"url": "https://ridibooks.com/books/5039006557",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "천마신교 네크로맨서",
+"url": "https://ridibooks.com/books/5605002320",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<소설 속 EX급 천재가 되었다> 세트",
+"url": "https://ridibooks.com/books/111173687",
+"cats": [
+"퓨전 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "천마신교 네크로맨서",
+"url": "https://series.naver.com/novel/detail.series?productNo=6137553",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "천마신교 사신급 소교주가 되었다 [독점]",
+"url": "https://series.naver.com/novel/detail.series?productNo=13255034",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "소설 속 EX급 천재가 되었다",
+"url": "https://series.naver.com/novel/detail.series?productNo=5400251",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "시간 정지로 다 죽임",
+"url": "https://series.naver.com/novel/detail.series?productNo=11377016",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "천마신교 네크로맨서 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=11677585",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "소설 속 EX급 천재가 되었다 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=5993551",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "시간 정지로 다 죽임 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=12120630",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "KakaoPage",
+"title": "시간 정지로 다 죽임",
+"url": "https://page.kakao.com/content/64665391",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "시간 정지로 다 죽임[단행본]",
+"url": "https://page.kakao.com/content/65956535",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "소설 속 EX급 천재가 되었다 [완결]",
+"url": "https://page.kakao.com/content/56035203",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "천마신교 네크로맨서",
+"url": "https://page.kakao.com/content/57605202",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "소설 속 EX급 천재가 되었다 [단행본]",
+"url": "https://page.kakao.com/content/56931036",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "천마신교 네크로맨서 [단행본]",
+"url": "https://page.kakao.com/content/65221131",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:425674766": {
 "platform": "ridi",
@@ -995,7 +1970,7 @@
 "completed": true,
 "episodes": 230,
 "publish_date": "2026-08-25",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
 "avg": 4.2,
@@ -1023,7 +1998,8 @@
 "amatch": true
 }
 ],
-"zh": "不知道自己觉醒了，被协会赶了出来"
+"zh": "不知道自己觉醒了，被协会赶了出来",
+"author": null
 },
 "ridi:425718389": {
 "platform": "ridi",
@@ -1036,7 +2012,7 @@
 "completed": true,
 "episodes": 150,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.5,
@@ -1054,7 +2030,158 @@
 "amatch": true
 }
 ],
-"zh": "快退伍的兵长去了南汉山城之战"
+"zh": "快退伍的兵长去了南汉山城之战",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "조선말기 군관이 무한금고를 가짐",
+"url": "https://ridibooks.com/books/3076064995",
+"cats": [
+"대체 역사물",
+"판타지 e북",
+"퓨전 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "조상덕에 SSS급 헌터",
+"url": "https://ridibooks.com/books/3821018650",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "K3에서 발롱도르까지",
+"url": "https://ridibooks.com/books/4375039555",
+"cats": [
+"스포츠물",
+"판타지 e북",
+"현대 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "조선말기 군관이 무한금고를 가짐",
+"url": "https://series.naver.com/novel/detail.series?productNo=13283148",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "조상덕에 SSS급 헌터",
+"url": "https://series.naver.com/novel/detail.series?productNo=9924422",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "K3에서 발롱도르까지",
+"url": "https://series.naver.com/novel/detail.series?productNo=11454177",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "조상덕에 SSS급 헌터 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=10423120",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "K3에서 발롱도르까지 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=11824680",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "조선말기 군관이 무한금고를 가짐 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=14964180",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "KakaoPage",
+"title": "조선말기 군관이 무한금고를 가짐",
+"url": "https://page.kakao.com/content/69378975",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "조선말기 군관이 무한금고를 가짐[단행본]",
+"url": "https://page.kakao.com/content/71343820",
+"cats": [
+"판타지"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "조상덕에 SSS급 헌터",
+"url": "https://page.kakao.com/content/62192833",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "K3에서 발롱도르까지",
+"url": "https://page.kakao.com/content/64819375",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "K3에서 발롱도르까지[단행본]",
+"url": "https://page.kakao.com/content/65694177",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:425686592": {
 "platform": "ridi",
@@ -1067,7 +2194,7 @@
 "completed": true,
 "episodes": 440,
 "publish_date": "2026-10-03",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.7,
@@ -1095,7 +2222,175 @@
 "amatch": true
 }
 ],
-"zh": "从地狱回来后发现当反派太简单了"
+"zh": "从地狱回来后发现当反派太简单了",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "<다시 사는 천재 작가> 세트",
+"url": "https://ridibooks.com/books/111173490",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<괴물급 천재 작가들이 날 너무 좋아함> 세트",
+"url": "https://ridibooks.com/books/111172748",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<다시 태어나도 심하게 잘 만듦> 세트",
+"url": "https://ridibooks.com/books/111169071",
+"cats": [
+"현대 판타지",
+"판타지 e북",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "먼치킨 아이돌의 역대급 서바이벌",
+"url": "https://ridibooks.com/books/425693557",
+"cats": [
+"현대 판타지",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "다시 태어나도 심하게 잘 만듦",
+"url": "https://series.naver.com/novel/detail.series?productNo=10247220",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "다시 사는 천재 작가",
+"url": "https://series.naver.com/novel/detail.series?productNo=6279056",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "괴물급 천재 작가들이 날 너무 좋아함",
+"url": "https://series.naver.com/novel/detail.series?productNo=11856538",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "다시 태어나도 심하게 잘 만듦 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=11040072",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "괴물급 천재 작가들이 날 너무 좋아함 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=12491603",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "NaverSeries",
+"title": "다시 사는 천재 작가 [단행본]",
+"url": "https://series.naver.com/novel/detail.series?productNo=12651193",
+"cats": [],
+"adult": false,
+"flag": "unknown"
+},
+{
+"platform": "KakaoPage",
+"title": "다시 태어나도 심하게 잘 만듦",
+"url": "https://page.kakao.com/content/63489434",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "다시 사는 천재 작가 [완결]",
+"url": "https://page.kakao.com/content/57928849",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "다시 태어나도 심하게 잘 만듦 [단행본]",
+"url": "https://page.kakao.com/content/64089176",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "다시 사는 천재 작가[단행본]",
+"url": "https://page.kakao.com/content/66758993",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "괴물급 천재 작가들이 날 너무 좋아함",
+"url": "https://page.kakao.com/content/65177395",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "KakaoPage",
+"title": "먼치킨 아이돌의 역대급 서바이벌",
+"url": "https://page.kakao.com/content/71528507",
+"cats": [
+"현판"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:2057341906": {
 "platform": "ridi",
@@ -1588,7 +2883,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": null,
 "hits": [
@@ -1613,7 +2908,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "我叔叔全赢了。",
 "author": {
 "level": "clean",
 "works": [
@@ -2006,7 +3301,7 @@
 "completed": true,
 "episodes": 224,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": null,
 "hits": [
@@ -2031,7 +3326,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "胆大心细的PD无所畏惧的直播生涯",
 "author": {
 "level": "clean",
 "works": [
@@ -2210,7 +3505,7 @@
 "completed": true,
 "episodes": 250,
 "publish_date": "2026-09-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.6,
@@ -2238,7 +3533,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "我很快就成了即将破产的大企业老板的家人。",
 "author": {
 "level": "clean",
 "works": [
@@ -2560,7 +3855,7 @@
 "completed": true,
 "episodes": 204,
 "publish_date": "2026-12-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
 "avg": 4.5,
@@ -2578,7 +3873,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "离婚后去打高尔夫，结果钱花得像流水一样！",
 "author": null
 },
 "ridi:2498019588": {
@@ -2731,16 +4026,16 @@
 ],
 "url": "https://ridibooks.com/books/5979000001",
 "completed": true,
-"episodes": 331,
+"episodes": 330,
 "publish_date": "2025-05-07",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
-"avg": 4.869,
+"avg": 4.9,
 "count": 2237
 },
 "hits": [],
-"zh": "",
+"zh": "那不勒斯酒店",
 "author": null
 },
 "ridi:2057184470": {
@@ -2806,7 +4101,7 @@
 "completed": true,
 "episodes": 150,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.0,
@@ -2834,7 +4129,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "被抛弃的女儿是个天才。",
 "author": {
 "level": "none",
 "works": [],
@@ -2853,10 +4148,10 @@
 "completed": true,
 "episodes": 205,
 "publish_date": "2026-08-25",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
-"avg": 4.25,
+"avg": 4.3,
 "count": 8
 },
 "hits": [
@@ -2881,7 +4176,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "当我意识到自己有感知危机的能力时，钱就变得疯狂了。",
 "author": {
 "level": "clean",
 "works": [
@@ -3020,10 +4315,10 @@
 "completed": true,
 "episodes": 445,
 "publish_date": "2026-07-22",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
-"avg": 4.684,
+"avg": 4.7,
 "count": 19
 },
 "hits": [
@@ -3058,7 +4353,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "在仙侠游戏中开发状态栏",
 "author": {
 "level": "clean",
 "works": [
@@ -3088,10 +4383,10 @@
 "completed": true,
 "episodes": 215,
 "publish_date": "2026-07-07",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "待定",
 "rating": {
-"avg": 4.643,
+"avg": 4.6,
 "count": 14
 },
 "hits": [
@@ -3116,7 +4411,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "1990年 美国名牌大学的黑发天才作家",
 "author": {
 "level": "clean",
 "works": [
@@ -3292,10 +4587,10 @@
 "completed": true,
 "episodes": 206,
 "publish_date": "2026-02-13",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
-"avg": 4.353,
+"avg": 4.4,
 "count": 17
 },
 "hits": [
@@ -3310,7 +4605,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "辞职后中了大乐透，人生从此逆袭",
 "author": null
 },
 "ridi:3076031834": {
@@ -3407,7 +4702,7 @@
 "completed": true,
 "episodes": 201,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.0,
@@ -3435,7 +4730,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "巫师家的么儿很擅长算命。",
 "author": {
 "level": "none",
 "works": [],
@@ -3711,10 +5006,10 @@
 "completed": true,
 "episodes": 248,
 "publish_date": "2025-04-11",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
-"avg": 4.804,
+"avg": 4.8,
 "count": 153
 },
 "hits": [
@@ -3749,7 +5044,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "酒店经理的异世界攻略",
 "author": null
 },
 "ridi:1250098538": {
@@ -3851,7 +5146,7 @@
 "completed": true,
 "episodes": 123,
 "publish_date": "2026-12-23",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 3.0,
@@ -3869,7 +5164,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "EX级仓库与房间角落相连。",
 "author": {
 "level": "none",
 "works": [],
@@ -4095,10 +5390,10 @@
 "completed": true,
 "episodes": 201,
 "publish_date": "2026-06-10",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
-"avg": 4.25,
+"avg": 4.3,
 "count": 12
 },
 "hits": [
@@ -4123,7 +5418,7 @@
 "amatch": true
 }
 ],
-"zh": "",
+"zh": "我的物品栏里住着一条龙",
 "author": {
 "level": "clean",
 "works": [
@@ -4329,6 +5624,53 @@
 "flag": "ok"
 }
 ],
+"red": 0,
+"yellow": 0
+}
+},
+"ridi:425698830": {
+"platform": "ridi",
+"id": "425698830",
+"title_ko": "국보 줍는 감정사가 되었습니다",
+"authors": [
+"파그리고닭"
+],
+"url": "https://ridibooks.com/books/425698830",
+"completed": true,
+"episodes": 7,
+"publish_date": "2026-08-25",
+"date": "2026-12-29",
+"verdict": "待定",
+"rating": {
+"avg": 4.5,
+"count": 127
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13878519",
+"title": "국보 줍는 감정사가 되었습니다",
+"author": "파그리고닭",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/70213717",
+"title": "국보 줍는 감정사가 되었습니다",
+"author": "파그리고닭",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "我成了一名捡国宝的鉴定师。",
+"author": {
+"level": "none",
+"works": [],
 "red": 0,
 "yellow": 0
 }
