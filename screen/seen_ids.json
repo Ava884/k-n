@@ -161,26 +161,6 @@
 "exact": true,
 "tmatch": true,
 "amatch": true
-},
-{
-"platform": "KakaoPage",
-"kind": "novel",
-"url": "https://page.kakao.com/content/65088717",
-"title": "적룡무제",
-"author": "천봉",
-"exact": true,
-"tmatch": true,
-"amatch": true
-},
-{
-"platform": "KakaoPage",
-"kind": "webtoon",
-"url": "https://page.kakao.com/content/70277593",
-"title": "적룡무제",
-"author": "빅버드,백지운,천봉",
-"exact": true,
-"tmatch": true,
-"amatch": true
 }
 ],
 "zh": "赤龙武帝",
@@ -4405,7 +4385,7 @@
 "n": 8041,
 "avg": 4.8,
 "neg": 0,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6223000001": {
 "title": "어느 날, 탑이 무너지기 시작했다",
@@ -4414,25 +4394,25 @@
 "n": 2562,
 "avg": 4.9,
 "neg": 5,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "3403006104": {
 "title": "B급 공무원과 말랑한 비상식량",
 "url": "https://ridibooks.com/books/3403006104",
 "low": 0.2,
-"n": 1959,
+"n": 1964,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "3885043768": {
 "title": "답은 정해졌고 넌 데뷔만 해",
 "url": "https://ridibooks.com/books/3885043768",
-"low": 2.5,
-"n": 570,
+"low": 2.4,
+"n": 574,
 "avg": 4.8,
 "neg": 1,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6176000001": {
 "title": "악역 소장은 육아 중!",
@@ -4450,7 +4430,7 @@
 "n": 760,
 "avg": 4.8,
 "neg": 1,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6030000202": {
 "title": "컬트 타운 매뉴얼",
@@ -4459,7 +4439,7 @@
 "n": 2033,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "1561014106": {
 "title": "무능한 마법사의 무한회귀",
@@ -4477,7 +4457,7 @@
 "n": 1379,
 "avg": 4.9,
 "neg": 5,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "3403005388": {
 "title": "이 소설은 내 소설이 아니다",
@@ -4486,7 +4466,7 @@
 "n": 3128,
 "avg": 4.9,
 "neg": 6,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "5991000001": {
 "title": "정신 못 차리고 하극상",
@@ -4495,7 +4475,7 @@
 "n": 2477,
 "avg": 4.9,
 "neg": 7,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6294000001": {
 "title": "망한 가문의 마법사로 살아남기",
@@ -4504,7 +4484,7 @@
 "n": 1654,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "425599703": {
 "title": "내 눈에만 범인이 보임",
