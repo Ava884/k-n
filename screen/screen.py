@@ -1957,12 +1957,31 @@ def card_html(i, c, s, deriv_options=()):
     alt_html = ('<div class="alt-links">' + "".join(
         f'<a class="go alt" href="{esc(x.get("url"))}" target="_blank" rel="noopener noreferrer">'
         f'{"套装" if x.get("is_set") else "另一版本"}：{esc(x.get("title"))} ↗</a>' for x in alts) + "</div>") if alts else ""
-    # 评论证据默认折叠：判定理由一行就够看，想细看再展开
+    # 评论证据默认折叠：判定理由一行就够看，想细看再展开。
+    # 不管有没有命中雷点都显示评论概况（来源 Ridi + 抓了几条）；没命中时给几条抽样原文，证明评论抓到了、也方便自己扫一眼
+    rv = [r for r in (c.get("reviews") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
+    rv_low = sum(1 for r in rv if r.get("sort") == "rating_asc")
+    rv_like = sum(1 for r in rv if r.get("sort") == "like")
+    rv_new = len(rv) - rv_low - rv_like
+    rv_counts = f"共抓取 {len(rv)} 条（低分 {rv_low} / 最新 {rv_new} / 高赞 {rv_like}）"
     ev_html = ""
     if evidence or hits:
-        ev_html = (f'<details class="evd"><summary>评论证据（来源：Ridi 评论）{len(evidence) + len(hits)} 条（点开看原文）</summary><div class="ev">'
+        ev_html = (f'<details class="evd"><summary>评论证据（来源：Ridi 评论）{len(evidence) + len(hits)} 条 · {rv_counts}（点开看原文）</summary><div class="ev">'
                    + "".join(f'<div><span class="k">Ridi 命中</span> {esc(x)}</div>' for x in evidence[:4]) + "".join(hits)
                    + "</div></details>")
+    elif rv:
+        sample = [r for r in rv if r.get("sort") == "like"][:2] + [r for r in rv if r.get("sort") == "rating_asc"][:3]
+        if len(sample) < 4:
+            sample += [r for r in rv if r.get("sort") not in ("like", "rating_asc")][:4 - len(sample)]
+        srows = []
+        for r in sample:
+            star = f"{r.get('rating')}★" if r.get("rating") is not None else "无分"
+            tag = {"rating_asc": "低分", "like": "高赞"}.get(r.get("sort"), "最新")
+            srows.append(f'<div><span class="k">Ridi·{tag}</span> {esc(star)} 赞{int(r.get("likes") or 0)} · {esc(str(r.get("text") or "")[:130])}</div>')
+        ev_html = (f'<details class="evd"><summary>评论（来源：Ridi）{rv_counts} · 规则未命中雷点/文笔差评（点开看抽样原文）</summary>'
+                   f'<div class="ev">{"".join(srows)}</div></details>')
+    else:
+        ev_html = '<div class="sub" style="font-size:12.5px;margin:0 0 8px">评论：本次未抓到 Ridi 评论（接口失败或本书暂无评论）</div>'
     decide = ('<div class="decide"><button class="btn keep" data-v="keep">保留</button>'
               '<button class="btn del" data-v="del">删除</button></div>')
     ah_html = author_history_html(c.get("author_history"), s)
