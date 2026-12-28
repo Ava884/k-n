@@ -1,0 +1,37 @@
+name: Probe Comments (KakaoPage / Naver 接口探测)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kakao_id:
+        description: 'KakaoPage series_id（留空自动从 books.json 找一本有 Kakao 链接的）'
+        default: ''
+        type: string
+      naver_no:
+        description: 'Naver productNo（留空自动从 books.json 找一本有 Naver 链接的）'
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 探测 KakaoPage / Naver 评论区接口（只读）
+        run: |
+          python3 screen/probe_comments.py \
+            --kakao "${{ inputs.kakao_id }}" \
+            --naver "${{ inputs.naver_no }}" 2>&1 | tee probe.log
+      - name: 上传探测日志
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-comments-log
+          path: probe.log
+          retention-days: 14
