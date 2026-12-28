@@ -85,6 +85,26 @@ def find_key_obj(o, required):
     return None
 
 
+def parse_kakao_id(v):
+    """接受 series_id 数字，或完整链接（page.kakao.com/content/123456）。"""
+    v = str(v or "").strip()
+    m = re.search(r"content/(\d+)", v)
+    if m:
+        return m.group(1)
+    m = re.search(r"(\d+)", v)
+    return m.group(1) if m else v
+
+
+def parse_naver_no(v):
+    """接受 productNo 数字，或完整链接（series.naver.com/novel/detail.series?productNo=123456）。"""
+    v = str(v or "").strip()
+    m = re.search(r"productNo=(\d+)", v, re.I)
+    if m:
+        return m.group(1)
+    m = re.search(r"(\d+)", v)
+    return m.group(1) if m else v
+
+
 def find_ids_from_books(books_path):
     k = n = ""
     try:
@@ -313,17 +333,18 @@ def main():
         except Exception:
             pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kakao", default="", help="KakaoPage series_id（留空自动从 books.json 找）")
+    ap.add_argument("--kakao", default="", help="KakaoPage 的 series_id 数字 或 作品链接（page.kakao.com/content/123456）；留空自动从 books.json 找")
     ap.add_argument("--single", default="", help="KakaoPage 第一话 product_id（singleid；留空自动从 overview/HTML 找）")
-    ap.add_argument("--naver", default="", help="Naver productNo（留空自动从 books.json 找）")
+    ap.add_argument("--naver", default="", help="Naver 的 productNo 数字 或 作品链接（...productNo=123456）；留空自动从 books.json 找")
     ap.add_argument("--books", default="books.json")
     ap.add_argument("--only", choices=["kakao", "naver"], default=None)
     a = ap.parse_args()
-    k, n = a.kakao, a.naver
+    k, n = parse_kakao_id(a.kakao), parse_naver_no(a.naver)
     if not k or not n:
         ak, an = find_ids_from_books(a.books)
         k = k or ak
         n = n or an
+    k, n = parse_kakao_id(k), parse_naver_no(n)
     print(f"[probe] Kakao={k or '(没找到)'}  Naver={n or '(没找到)'}")
     if a.only != "naver":
         if k:
