@@ -161,6 +161,26 @@
 "exact": true,
 "tmatch": true,
 "amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/65088717",
+"title": "적룡무제",
+"author": "천봉",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "webtoon",
+"url": "https://page.kakao.com/content/70277593",
+"title": "적룡무제",
+"author": "빅버드,백지운,천봉",
+"exact": true,
+"tmatch": true,
+"amatch": true
 }
 ],
 "zh": "赤龙武帝",
@@ -4493,16 +4513,16 @@
 "n": 2501,
 "avg": 4.9,
 "neg": 1,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "4854009612": {
 "title": "몰살 엔딩을 수정 중입니다",
 "url": "https://ridibooks.com/books/4854009612",
 "low": 0.3,
-"n": 1458,
+"n": 1459,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "2378059085": {
 "title": "아카데미 악역 엑스트라로 사는 법",
@@ -4511,7 +4531,7 @@
 "n": 3211,
 "avg": 4.8,
 "neg": 3,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "2259040576": {
 "title": "천재라뇨, 자동사냥인데요",
@@ -4520,7 +4540,7 @@
 "n": 1281,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "5775000001": {
 "title": "세후 800으로 조선 취업",
@@ -4610,7 +4630,7 @@
 "n": 202,
 "avg": 4.1,
 "neg": 7,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "5039013158": {
 "title": "합스부르크 괴이관리국 김요한 국장",
@@ -4664,7 +4684,7 @@
 "n": 72,
 "avg": 4.6,
 "neg": 4,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "3586046693": {
 "title": "게임 속 흑기사가 되었다",
@@ -4709,7 +4729,7 @@
 "n": 45,
 "avg": 4.4,
 "neg": 3,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "425681580": {
 "title": "용병이 재능을 흡수함",
@@ -4718,7 +4738,7 @@
 "n": 18,
 "avg": 4.4,
 "neg": 0,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "5958009361": {
 "title": "이 세계에는 용사가 필요하다",
