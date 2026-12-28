@@ -1,5 +1,5 @@
 {
-"updated_at": "2026-12-28",
+"updated_at": "2026-12-29",
 "ids": [
 "6056000001",
 "425671773",
@@ -145,7 +145,7 @@
 "completed": true,
 "episodes": 836,
 "publish_date": "2026-12-09",
-"date": "2026-12-28",
+"date": "2026-12-29",
 "verdict": "收",
 "rating": {
 "avg": 4.9,
@@ -183,7 +183,194 @@
 "amatch": true
 }
 ],
-"zh": "赤龙武帝"
+"zh": "赤龙武帝",
+"author": {
+"level": "clean",
+"works": [
+{
+"platform": "RidiBooks",
+"title": "북천전기",
+"url": "https://ridibooks.com/books/777136975",
+"cats": [
+"무협 소설",
+"판타지 웹소설",
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<묵객> 세트",
+"url": "https://ridibooks.com/books/111168984",
+"cats": [
+"신무협",
+"판타지 e북",
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "<마검쟁천> 세트",
+"url": "https://ridibooks.com/books/111168969",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "마객 신마전설",
+"url": "https://ridibooks.com/books/777045130",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "칼이여, 바람처럼",
+"url": "https://ridibooks.com/books/777048441",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "귀환무사",
+"url": "https://ridibooks.com/books/777037942",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "세상 끝에서 온 무사",
+"url": "https://ridibooks.com/books/777104562",
+"cats": [
+"무협 소설",
+"판타지 웹소설",
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "무사정천",
+"url": "https://ridibooks.com/books/777098981",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "북천적가",
+"url": "https://ridibooks.com/books/777044560",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "월령검주",
+"url": "https://ridibooks.com/books/777042701",
+"cats": [
+"무협 소설",
+"판타지 웹소설"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "창천",
+"url": "https://ridibooks.com/books/777038934",
+"cats": [
+"무협 소설",
+"판타지 웹소설",
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "RidiBooks",
+"title": "용문쟁천",
+"url": "https://ridibooks.com/books/777073086",
+"cats": [
+"신무협",
+"판타지 e북"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "북천전기",
+"url": "https://series.naver.com/novel/detail.series?productNo=11710177",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "월령검주",
+"url": "https://series.naver.com/novel/detail.series?productNo=1351129",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "귀환무사",
+"url": "https://series.naver.com/novel/detail.series?productNo=3291586",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+},
+{
+"platform": "NaverSeries",
+"title": "마객",
+"url": "https://series.naver.com/novel/detail.series?productNo=3571261",
+"cats": [
+"무협"
+],
+"adult": false,
+"flag": "ok"
+}
+],
+"red": 0,
+"yellow": 0
+}
 },
 "ridi:425717398": {
 "platform": "ridi",
@@ -4152,10 +4339,10 @@
 "title": "명문고 EX급 조연의 리플레이",
 "url": "https://ridibooks.com/books/1377070427",
 "low": 2.4,
-"n": 4972,
+"n": 4973,
 "avg": 4.7,
 "neg": 2,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6028000267": {
 "title": "가짜 마법사를 위한 로그아웃은 없다",
@@ -4164,16 +4351,16 @@
 "n": 1903,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6188000001": {
 "title": "은행원도 용꿈을 꾸나요",
 "url": "https://ridibooks.com/books/6188000001",
 "low": 1.7,
-"n": 10862,
+"n": 10865,
 "avg": 4.9,
-"neg": 5,
-"checked_at": "2026-12-28"
+"neg": 4,
+"checked_at": "2026-12-29"
 },
 "1534176117": {
 "title": "죽은 베르톨트를 위한 회귀서",
@@ -4182,7 +4369,7 @@
 "n": 2136,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "6316000001": {
 "title": "귀신을 본다고요? 당장 입사합시다",
@@ -4191,25 +4378,25 @@
 "n": 1607,
 "avg": 4.9,
 "neg": 6,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "2107160618": {
 "title": "버그 잡는 수위님",
 "url": "https://ridibooks.com/books/2107160618",
 "low": 0.5,
-"n": 1994,
+"n": 1995,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-28"
+"checked_at": "2026-12-29"
 },
 "5990000001": {
 "title": "세상은 조상(신)님이 구해주시냐",
 "url": "https://ridibooks.com/books/5990000001",
-"low": 0.8,
-"n": 2315,
+"low": 0.9,
+"n": 2316,
 "avg": 4.9,
-"neg": 2,
-"checked_at": "2026-12-28"
+"neg": 3,
+"checked_at": "2026-12-29"
 },
 "875103701": {
 "title": "백작가의 망나니가 되었다",
@@ -4362,7 +4549,7 @@
 "n": 2559,
 "avg": 4.9,
 "neg": 4,
-"checked_at": "2026-12-27"
+"checked_at": "2026-12-29"
 },
 "5039014133": {
 "title": "만주 군벌이 한국인을 숨김",
@@ -4371,7 +4558,7 @@
 "n": 116,
 "avg": 4.8,
 "neg": 1,
-"checked_at": "2026-12-27"
+"checked_at": "2026-12-29"
 },
 "5039016660": {
 "title": "검은머리 미국 대지주",
@@ -4380,7 +4567,7 @@
 "n": 106,
 "avg": 4.8,
 "neg": 0,
-"checked_at": "2026-12-27"
+"checked_at": "2026-12-29"
 },
 "2351051202": {
 "title": "해적의 일기",
