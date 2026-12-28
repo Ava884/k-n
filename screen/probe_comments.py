@@ -193,7 +193,9 @@ def probe_kakao(series_id, single_override=""):
     kw_ctx = []
     deep_ctx = []
     sort_ctx = []
+    sortopt_ctx = []
     mod_dump = None
+    mod_full = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -224,6 +226,15 @@ def probe_kakao(series_id, single_override=""):
         if mod_dump is None and "69498:function" in js:
             i0 = js.find("69498:function")
             mod_dump = js[i0:i0 + 6000].replace("\n", " ")
+            # 截出整个 module 69498（到下一个 `,NNNNN:function(` 为止，最多 22 万字符）
+            tail = js[i0 + 20:i0 + 220000]
+            mn = re.search(r",\d{2,6}:function\(", tail)
+            mod_full = js[i0:i0 + 20 + (mn.start() if mn else 60000)]
+        if len(sortopt_ctx) < 8:
+            for m in re.finditer(r"sort_opt_list|sortOptList", js):
+                sortopt_ctx.append(js[max(0, m.start() - 420):m.start() + 420])
+                if len(sortopt_ctx) >= 8:
+                    break
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -246,8 +257,31 @@ def probe_kakao(series_id, single_override=""):
     for c in sort_ctx[:10]:
         print("      ---", c[:420])
     if mod_dump:
-        print("\n    module 69498 片段（含 list/comment 调用方的组件代码，前 5000 字）：")
-        print("      ", mod_dump[:5000])
+        print("\n    module 69498 片段（含 list/comment 调用方的组件代码，前 1500 字）：")
+        print("      ", mod_dump[:1500])
+    # 新增：在 module 69498 里找所有调用 T({...}) 的地方（T 就是发 list/comment 的函数），
+    # 以及 sortType / sortOptList / sort_opt_list 的取值与默认值
+    if mod_full:
+        print("\n    [Kakao] module 69498 里对评论接口 T({...}) 的调用（每个参数就是请求体）：")
+        n_t = 0
+        for m in re.finditer(r"\bT\(\{", mod_full):
+            print("      >>>", mod_full[max(0, m.start() - 220):m.start() + 360].replace("\n", " "))
+            n_t += 1
+            if n_t >= 10:
+                break
+        if n_t == 0:
+            print("      （没找到 T({，改找 list/comment 所在函数的其它调用别名）")
+        print("\n    [Kakao] module 69498 里 sortType / sortOpt / orderBy 出现处：")
+        n_s = 0
+        for m in re.finditer(r"sortType|sortOpt|sort_opt|orderBy|orderby", mod_full):
+            print("      >>>", mod_full[max(0, m.start() - 240):m.start() + 280].replace("\n", " "))
+            n_s += 1
+            if n_s >= 14:
+                break
+    if mod_full and sortopt_ctx:
+        print("\n    [Kakao] 全 bundle 里 sort_opt_list / sort_opt 相关（看排序选项取值）：")
+        for c in sortopt_ctx[:8]:
+            print("      >>>", c.replace("\n", " "))
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -372,6 +406,10 @@ def probe_naver(product_no):
         print("    没找到 WebtoonCommonComment 的 groupId/pageId 配置")
         return
     gid, pid = mw.group(1), mw.group(2)
+    iw = h.find("WebtoonCommonComment")
+    if iw >= 0:
+        print("    [Naver] 页面里 WebtoonCommonComment 配置原文（截 1300 字）：")
+        print("      ", re.sub(r"\s+", " ", h[max(0, iw - 200):iw + 1100])[:1300])
     pre = re.search(r"prefixUrl:\s*['\"]([^'\"]+)['\"]", h)
     pre = pre.group(1) if pre else "/comment/api/community/"
     tick = re.search(r"Service-Ticket-Id['\"]?\s*:\s*['\"]([^'\"]+)['\"]", h)
@@ -383,23 +421,23 @@ def probe_naver(product_no):
         print(f"    wcc 组件 JS {src[:90]} → HTTP {stw} ({len(jw) if jw else 0} chars)")
         if stw == 200 and jw:
             wjs = jw
-            toks = set()
-            for mm in re.findall(r'["\'`]([A-Za-z0-9_/\-]*(?:comment|list|best|more|sort)[A-Za-z0-9_/\-]*)["\'`]', jw, re.I):
-                if len(mm) < 60:
-                    toks.add(mm)
-            print("      wcc JS 路径关键词:", " | ".join(sorted(toks)[:70]))
-            n_ctx = 0
-            for m3 in re.finditer(r"v1/content|Service-Ticket|apiToken|api_token|Authorization|x-wcc|prefixUrl|/best|pageSize|sortType", jw):
-                print("      ctx:", jw[max(0, m3.start()-110):m3.start()+170].replace("\n", " ")[:280])
-                n_ctx += 1
-                if n_ctx >= 14:
-                    break
+            # 所有 v1/... 接口路径
+            v1s = sorted(set(re.findall(r'v1/[A-Za-z0-9_/\-]+', jw)))
+            print("      wcc JS 里所有 v1/ 接口路径:", " | ".join(v1s[:60]))
+            # 每个 v1/content 出现处给足上下文（看同组方法名 & 调用方）
+            print("      wcc JS v1/content 全部出现处（±600 字）：")
+            for m3 in list(re.finditer(r"v1/content", jw))[:8]:
+                print("      >>>", jw[max(0, m3.start() - 600):m3.start() + 600].replace("\n", " "))
+            # 组件里构造请求参数时用的字段名（pageId:/groupId:/sort:/page: 之类）
+            print("      wcc JS 里 pageId / groupId / sort 等参数构造处（最多 14 段）：")
             n_ctx2 = 0
-            for m3 in re.finditer(r"groupId|pageId|group_id|page_id", jw):
-                print("      ctx2:", jw[max(0, m3.start()-150):m3.start()+190].replace("\n", " ")[:330])
-                n_ctx2 += 1
-                if n_ctx2 >= 12:
-                    break
+            for m3 in re.finditer(r"pageId:|groupId:|sort:|sortType:|page:|pageSize:|size:|filter:", jw):
+                seg = jw[max(0, m3.start() - 200):m3.start() + 220].replace("\n", " ")
+                if "v1/" in seg or "page" in seg.lower():
+                    print("      >>>", seg[:420])
+                    n_ctx2 += 1
+                    if n_ctx2 >= 14:
+                        break
             break
     base = "https://series.naver.com" + pre
     hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
@@ -421,6 +459,12 @@ def probe_naver(product_no):
          base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sortType=RECENT&sort=RECENT"),
         ("pageId&page=1&pageSize=20&bestPageSize=20&commentPageSize=20",
          base + f"v1/content/TITLE/list?pageId={p}&page=1&pageSize=20&bestPageSize=20&commentPageSize=20"),
+        ("groupId&pageId&page=1&size=20&sort=NEWEST",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=NEWEST"),
+        ("groupId&pageId&page=1&size=20&filter=ALL",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&filter=ALL"),
+        ("groupId&pageId&page=1&size=20&sort=POPULAR",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=POPULAR"),
     ]
     print("    Naver 评论组件接口试探：")
     for tag, u in api_tries:
