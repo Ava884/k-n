@@ -164,6 +164,7 @@ def probe_kakao(series_id, single_override=""):
             if not ctx.get("single_id") and pc.get("first_read_product_id"):
                 ctx["single_id"] = pc.get("first_read_product_id")
             if pc.get("first_read_product_id"):
+                ctx["first_read"] = pc.get("first_read_product_id")
                 print("    first_read_product_id:", pc.get("first_read_product_id"))
         except Exception as ex:
             print("    overview JSON 解析失败:", ex)
@@ -245,20 +246,34 @@ def probe_kakao(series_id, single_override=""):
         single = 65191034  # 第一次探测日志里 overview.preview.item.product_id（1화）
         print("    singleid 用上次日志里记的 65191034（1화）")
     print(f"\n    list/comment 用的 singleid（=第一话 product_id）候选: {single}")
-    base = {"seriesid": sid, "singleid": single, "page": 0, "size": 20}
-    attempts = [
-        ("POST 基础 {seriesid,singleid,page,size}", dict(base)),
-        ("POST + sort_opt=RECENT", dict(base, sort_opt="RECENT")),
-        ("POST + sort_opt=LIKE", dict(base, sort_opt="LIKE")),
-        ("POST + orderby=RECENT", dict(base, orderby="RECENT")),
-        ("POST singleid 为空 + sort_opt=RECENT", {"seriesid": sid, "singleid": None, "page": 0, "size": 20, "sort_opt": "RECENT"}),
-    ]
+    # singleid 用第一话的 product_id（overview.page_continue.first_read_product_id）最可能对；
+    # 上一轮用 preview.item.product_id(最新话?) 返回 400，可能就是这个不对
+    singles = []
+    for v in (ctx.get("first_read"), ctx.get("single_id"), 0, None):
+        if v not in singles:
+            singles.append(v)
+    print("    singleid 候选尝试顺序:", singles)
+    attempts = []
+    for sv in singles[:2]:
+        attempts.append((f"POST singleid={sv} 基础", {"seriesid": sid, "singleid": sv, "page": 0, "size": 20}))
+    for sv in singles[:2]:
+        attempts.append((f"POST singleid={sv} + sort_opt=RECENT,orderby=RECENT",
+                         {"seriesid": sid, "singleid": sv, "page": 0, "size": 20,
+                          "sort_opt": "RECENT", "orderby": "RECENT"}))
+    attempts.append(("POST singleid=0 + sort_opt=RECENT page=1",
+                     {"seriesid": sid, "singleid": 0, "page": 1, "size": 20, "sort_opt": "RECENT"}))
+    attempts.append(("POST 无 singleid + sort_opt=RECENT,orderby=RECENT",
+                     {"seriesid": sid, "page": 0, "size": 20, "sort_opt": "RECENT", "orderby": "RECENT"}))
+    attempts.append(("POST 全字段(null) + first_read",
+                     {"seriesid": sid, "singleid": ctx.get("first_read"), "parentuid": None,
+                      "last_comment_uid": None, "last_like_count": None, "last_created_dt": None,
+                      "orderby": None, "page": 0, "size": 20, "sort_opt": None}))
     print("    用真实接口 list/comment 试评论列表（每项最多试 2 次）：")
     for tag, payload in attempts:
         st3, b3 = request(lc, kh, data=payload, timeout=20, tries=2)
         print(f"      {tag} → HTTP {st3}")
         if st3 == 200 and b3:
-            show(f"LIST-COMMENT {tag}", st3, b3, 1400)
+            show(f"LIST-COMMENT {tag}", st3, b3, 1600)
         elif st3 not in (404, 405) and b3:
             print("         ", str(b3)[:300].replace("\n", "\\n"))
         time.sleep(0.3)
@@ -324,6 +339,52 @@ def probe_naver(product_no):
         head = re.sub(r"\s+", " ", (b3 or ""))[:120]
         print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {head}")
         time.sleep(0.2)
+
+    # --- Naver 真正的评论区是嵌入的 WebtoonCommonComment 组件（groupId: novel_xxxx / api.prefixUrl: /comment/api/community/）---
+    mw = re.search(r"groupId:\s*['\"]([^'\"]+)['\"]\s*,\s*pageId:\s*['\"]([^'\"]+)['\"]", h)
+    if not mw:
+        print("    没找到 WebtoonCommonComment 的 groupId/pageId 配置")
+        return
+    gid, pid = mw.group(1), mw.group(2)
+    pre = re.search(r"prefixUrl:\s*['\"]([^'\"]+)['\"]", h)
+    pre = pre.group(1) if pre else "/comment/api/community/"
+    tick = re.search(r"Service-Ticket-Id['\"]?\s*:\s*['\"]([^'\"]+)['\"]", h)
+    tick = tick.group(1) if tick else "series_novel"
+    print(f"    评论区组件配置: groupId={gid}  pageId={pid}  prefixUrl={pre}  Service-Ticket-Id={tick}")
+    wjs = ""
+    for src in re.findall(r'[\'"](https?://ssl\.pstatic\.net/static/wcc/[^\'"]+\.js[^\'"]*)[\'"]', h):
+        stw, jw = get(src, NAVER_HDRS, timeout=30, tries=2)
+        print(f"    wcc 组件 JS {src[:90]} → HTTP {stw} ({len(jw) if jw else 0} chars)")
+        if stw == 200 and jw:
+            wjs = jw
+            toks = set()
+            for mm in re.findall(r'["\'`]([A-Za-z0-9_/\-]*(?:comment|list|best|more|sort)[A-Za-z0-9_/\-]*)["\'`]', jw, re.I):
+                if len(mm) < 60:
+                    toks.add(mm)
+            print("      wcc JS 路径关键词:", " | ".join(sorted(toks)[:70]))
+            n_ctx = 0
+            for m3 in re.finditer(r"prefixUrl|/list|/best|/more|comment/api|pageSize|sortType", jw):
+                print("      ctx:", jw[max(0, m3.start()-90):m3.start()+150].replace("\n", " ")[:240])
+                n_ctx += 1
+                if n_ctx >= 10:
+                    break
+            break
+    base = "https://series.naver.com" + pre
+    hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
+                              "Referer": f"https://series.naver.com/novel/detail.series?productNo={product_no}"})
+    g = urllib.parse.quote(gid)
+    p = urllib.parse.quote(pid)
+    api_tries = [
+        ("GET list?groupId&pageId&page=1&pageSize=20", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20"),
+        ("GET v1/list?...", base + f"v1/list?groupId={g}&pageId={p}&page=1&pageSize=20"),
+        ("GET comments?...", base + f"comments?groupId={g}&pageId={p}&page=1&pageSize=20"),
+        ("GET list?groupId&pageId&sort=RECENT&page=1", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20&sort=RECENT"),
+    ]
+    print("    Naver 评论组件接口试探：")
+    for tag, u in api_tries:
+        st3, b3 = get(u, hdr, timeout=20, tries=1)
+        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:220].replace(chr(10), ' ')}")
+        time.sleep(0.25)
 
 
 def main():
