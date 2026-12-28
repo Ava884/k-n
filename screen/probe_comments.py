@@ -106,13 +106,17 @@ def find_ids_from_books(books_path):
     return k, n
 
 
-def probe_kakao(series_id):
+def probe_kakao(series_id, single_override=""):
     print("\n" + "=" * 70)
     print(f"KAKAOPAGE  series_id = {series_id}")
     print("=" * 70)
+    kh = dict(KAKAO_HDRS, Referer=f"https://page.kakao.com/content/{series_id}")
     # 1) 已知能用的 overview（仓库 update_status.mjs 在用）
     ctx = {}
-    st, body = get(f"{BFF}/api/gateway/api/v1/content/overview?series_id={series_id}", KAKAO_HDRS)
+    if single_override:
+        ctx["single_id"] = int(single_override) if str(single_override).isdigit() else single_override
+        print("    用 --single 指定的 singleid:", ctx["single_id"])
+    st, body = get(f"{BFF}/api/gateway/api/v1/content/overview?series_id={series_id}", kh, tries=3)
     show("overview", st, body, 500)
     if st == 200:
         try:
@@ -156,6 +160,11 @@ def probe_kakao(series_id):
         inline_paths = set(re.findall(r"api/gateway/api/v\d+(?:/[A-Za-z0-9_\-]+)+", html))
         if inline_paths:
             print("    HTML 内联里的接口路径:", " | ".join(sorted(inline_paths)))
+        if not ctx.get("single_id"):
+            m_pid = re.search(r'"(?:first_read_product_id|product_id|productId|singleId|single_id)"\s*:\s*(\d+)', html)
+            if m_pid:
+                ctx["single_id"] = int(m_pid.group(1))
+                print("    从 content 页 HTML 里找到 product_id（singleid 候选）:", ctx["single_id"])
     print(f"    页面 JS bundle 个数: {len(scripts)}")
 
     paths = set()
@@ -212,28 +221,27 @@ def probe_kakao(series_id):
     sid = int(series_id) if str(series_id).isdigit() else series_id
     lc = f"{BFF}/api/gateway/api/v8/store/community/list/comment"
     single = ctx.get("single_id")
+    if not single and str(series_id) == "65171279":
+        single = 65191034  # 第一次探测日志里 overview.preview.item.product_id（1화）
+        print("    singleid 用上次日志里记的 65191034（1화）")
     print(f"\n    list/comment 用的 singleid（=第一话 product_id）候选: {single}")
     base = {"seriesid": sid, "singleid": single, "page": 0, "size": 20}
     attempts = [
         ("POST 基础 {seriesid,singleid,page,size}", dict(base)),
         ("POST + sort_opt=RECENT", dict(base, sort_opt="RECENT")),
         ("POST + sort_opt=LIKE", dict(base, sort_opt="LIKE")),
-        ("POST + sort_opt=BEST", dict(base, sort_opt="BEST")),
-        ("POST + sort_opt=POPULAR", dict(base, sort_opt="POPULAR")),
         ("POST + orderby=RECENT", dict(base, orderby="RECENT")),
-        ("POST + orderby=LIKE", dict(base, orderby="LIKE")),
-        ("POST + orderby=RECENT, sort_opt=RECENT", dict(base, orderby="RECENT", sort_opt="RECENT")),
-        ("POST singleid=None + sort_opt=RECENT", {"seriesid": sid, "singleid": None, "page": 0, "size": 20, "sort_opt": "RECENT"}),
+        ("POST singleid 为空 + sort_opt=RECENT", {"seriesid": sid, "singleid": None, "page": 0, "size": 20, "sort_opt": "RECENT"}),
     ]
-    print("    用真实接口 list/comment 试评论列表：")
+    print("    用真实接口 list/comment 试评论列表（每项最多试 2 次）：")
     for tag, payload in attempts:
-        st3, b3 = request(lc, KAKAO_HDRS, data=payload, timeout=20)
+        st3, b3 = request(lc, kh, data=payload, timeout=20, tries=2)
         print(f"      {tag} → HTTP {st3}")
         if st3 == 200 and b3:
-            show(f"LIST-COMMENT {tag}", st3, b3, 1100)
+            show(f"LIST-COMMENT {tag}", st3, b3, 1400)
         elif st3 not in (404, 405) and b3:
             print("         ", str(b3)[:300].replace("\n", "\\n"))
-        time.sleep(0.25)
+        time.sleep(0.3)
 
 
 def probe_naver(product_no):
@@ -306,6 +314,7 @@ def main():
             pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--kakao", default="", help="KakaoPage series_id（留空自动从 books.json 找）")
+    ap.add_argument("--single", default="", help="KakaoPage 第一话 product_id（singleid；留空自动从 overview/HTML 找）")
     ap.add_argument("--naver", default="", help="Naver productNo（留空自动从 books.json 找）")
     ap.add_argument("--books", default="books.json")
     ap.add_argument("--only", choices=["kakao", "naver"], default=None)
@@ -318,7 +327,7 @@ def main():
     print(f"[probe] Kakao={k or '(没找到)'}  Naver={n or '(没找到)'}")
     if a.only != "naver":
         if k:
-            probe_kakao(k)
+            probe_kakao(k, a.single)
         else:
             print("没有 KakaoPage 的 series_id：用 --kakao 传一个")
     if a.only != "kakao":
