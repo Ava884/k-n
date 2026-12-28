@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       kakao_id:
-        description: 'KakaoPage series_id（留空自动从 books.json 找一本有 Kakao 链接的）'
+        description: 'KakaoPage 链接（或 series_id 数字，如 https://page.kakao.com/content/123456）；留空自动从 books.json 找'
         default: ''
         type: string
       naver_no:
-        description: 'Naver productNo（留空自动从 books.json 找一本有 Naver 链接的）'
+        description: 'Naver 链接（或 productNo 数字，如 ...productNo=123456）；留空自动从 books.json 找'
         default: ''
         type: string
 
