@@ -2548,5 +2548,233 @@
     "updated_at": "2026-12-28T00:56:07.141Z",
     "disputed": false,
     "feedbacks": []
+  },
+  {
+    "id": "b123",
+    "title_ko": "인생 2회차 아이돌의 럭키플랜",
+    "title_zh": "人生二周目偶像的幸运计划",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "漫画"
+    ],
+    "url": "https://ridibooks.com/books/2065159352",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/2065159352",
+      "https://series.naver.com/novel/detail.series?productNo=14863170",
+      "https://page.kakao.com/content/59464942"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b124",
+    "title_ko": "전설의 농사꾼이 헌터도 잘 키움",
+    "title_zh": "传奇农夫也很会培养猎人",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/425614647",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/425614647",
+      "https://series.naver.com/novel/detail.series?productNo=12708518",
+      "https://page.kakao.com/content/68729584"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b125",
+    "title_ko": "가문을 살릴 막내 수사가 되었다",
+    "title_zh": "成为拯救家族的老幺搜查官",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/425683410",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/425683410",
+      "https://series.naver.com/novel/detail.series?productNo=13122836",
+      "https://page.kakao.com/content/70604455"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b126",
+    "title_ko": "무당진경",
+    "title_zh": "巫堂真经",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/1377174012",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/1377174012",
+      "https://series.naver.com/novel/detail.series?productNo=15014863",
+      "https://page.kakao.com/content/65553526"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b127",
+    "title_ko": "절대 실패하지 않는 아이돌의 기술",
+    "title_zh": "绝不会失败的偶像技巧",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/2057184470",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/2057184470",
+      "https://series.naver.com/novel/detail.series?productNo=8548571",
+      "https://page.kakao.com/content/58990277"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b128",
+    "title_ko": "사이비가 세상을 구하는 방법",
+    "title_zh": "邪教拯救世界的方法",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/3076032674",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/3076032674",
+      "https://series.naver.com/novel/detail.series?productNo=11395679",
+      "https://page.kakao.com/content/64657306"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b129",
+    "title_ko": "실종된 마왕을 찾습니다",
+    "title_zh": "寻找失踪的魔王",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/3076031834",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/3076031834",
+      "https://series.naver.com/novel/detail.series?productNo=10570592",
+      "https://page.kakao.com/content/63307632"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b130",
+    "title_ko": "망돌의 구원자가 되었다",
+    "title_zh": "成了糊咖爱豆的救世主",
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6252000001",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/6252000001"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b131",
+    "title_ko": "출근 중 사건 발생 보고서",
+    "title_zh": "通勤路上突发事件报告书",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/3092055406",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/3092055406",
+      "https://series.naver.com/novel/detail.series?productNo=13411248",
+      "https://page.kakao.com/content/70854497"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b132",
+    "title_ko": "망돌 1군 만들기 프로젝트",
+    "title_zh": "糊咖爱豆冲一线企划",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/2057290382",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/2057290382",
+      "https://series.naver.com/novel/detail.series?productNo=12650058",
+      "https://page.kakao.com/content/60088727"
+    ],
+    "disputed": false,
+    "feedbacks": []
   }
 ]
