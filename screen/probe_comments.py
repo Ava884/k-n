@@ -206,14 +206,19 @@ def probe_kakao(series_id, single_override=""):
                 deep_ctx.append(js[max(0, m.start() - 900):m.start() + 700].replace("\n", " "))
                 if len(deep_ctx) >= 5:
                     break
-        if len(sort_ctx) < 10:
-            for m in re.finditer(r"sortType|sort_opt|orderBy|orderby", js):
-                if len(sort_ctx) >= 10:
+        if len(sort_ctx) < 12:
+            for m in re.finditer(r"lastCommentUid|lastLikeCount|lastCreatedDt|parentUid", js):
+                if len(sort_ctx) >= 12:
                     break
-                sort_ctx.append(js[max(0, m.start() - 140):m.start() + 200].replace("\n", " "))
-        if len(sort_ctx) < 10:
+                sort_ctx.append(js[max(0, m.start() - 300):m.start() + 300].replace("\n", " "))
+        if len(sort_ctx) < 12:
+            for m in re.finditer(r"orderBy|orderby", js):
+                if len(sort_ctx) >= 12:
+                    break
+                sort_ctx.append(js[max(0, m.start() - 180):m.start() + 220].replace("\n", " "))
+        if len(sort_ctx) < 12:
             for m in re.finditer(r'["\'](?:RECENT|LIKE|BEST|POPULAR|NEW|FAMOUS)["\']', js):
-                if len(sort_ctx) >= 10:
+                if len(sort_ctx) >= 12:
                     break
                 sort_ctx.append(js[max(0, m.start() - 120):m.start() + 160].replace("\n", " "))
         if mod_dump is None and "69498:function" in js:
@@ -389,6 +394,12 @@ def probe_naver(product_no):
                 n_ctx += 1
                 if n_ctx >= 14:
                     break
+            n_ctx2 = 0
+            for m3 in re.finditer(r"groupId|pageId|group_id|page_id", jw):
+                print("      ctx2:", jw[max(0, m3.start()-150):m3.start()+190].replace("\n", " ")[:330])
+                n_ctx2 += 1
+                if n_ctx2 >= 12:
+                    break
             break
     base = "https://series.naver.com" + pre
     hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
@@ -396,18 +407,20 @@ def probe_naver(product_no):
     g = urllib.parse.quote(gid)
     p = urllib.parse.quote(pid)
     # 从 wcc JS 里看到的真实接口： GET {prefixUrl}v1/content/TITLE/list?{query}
+    # 上一轮 groupId&pageId&page=1&size=20 报 E400_EMPTY_PARAMETER（路径对了，少了必填参数），这轮换参数名多试几种
     api_tries = [
-        ("GET v1/content/TITLE/list?groupId&pageId&page=1&size=20",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20"),
-        ("GET v1/content/TITLE/list?...&sort=RECENT",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=RECENT"),
-        ("GET v1/content/TITLE/list?groupId&pageId&page=0&pageSize=20",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=0&pageSize=20"),
-        ("GET v1/content/TITLE/list?pageId&page=1&size=20",
-         base + f"v1/content/TITLE/list?pageId={p}&page=1&size=20"),
-        ("GET v1/content/TITLE/list?pageId&sort=BEST&page=1&size=20",
-         base + f"v1/content/TITLE/list?pageId={p}&page=1&size=20&sort=BEST"),
-        ("GET list?...（旧试法）", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20"),
+        ("groupId&pageId&page=1&pageSize=20",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&pageSize=20"),
+        ("groupId&pageId&pageNo=1&pageSize=20",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&pageNo=1&pageSize=20"),
+        ("groupId&pageId&page=1&pageSize=20&sort=RECENT",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&pageSize=20&sort=RECENT"),
+        ("groupId&pageId&page=0&pageSize=20&bestPageSize=20&commentPageSize=20",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=0&pageSize=20&bestPageSize=20&commentPageSize=20"),
+        ("groupId&pageId&page=1&size=20&sortType=RECENT&sort=RECENT",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sortType=RECENT&sort=RECENT"),
+        ("pageId&page=1&pageSize=20&bestPageSize=20&commentPageSize=20",
+         base + f"v1/content/TITLE/list?pageId={p}&page=1&pageSize=20&bestPageSize=20&commentPageSize=20"),
     ]
     print("    Naver 评论组件接口试探：")
     for tag, u in api_tries:
