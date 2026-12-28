@@ -2621,6 +2621,30 @@
   },
   {
     "id": "b126",
+    "title_ko": "현대로 떨어진 신의 아들",
+    "title_zh": "坠入现代的神之子",
+    "platforms": [
+      "RidiBooks",
+      "NaverSeries",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [
+      "韩版电子书"
+    ],
+    "url": "https://ridibooks.com/books/1250098538",
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "urls": [
+      "https://ridibooks.com/books/1250098538",
+      "https://series.naver.com/novel/detail.series?productNo=11723068",
+      "https://page.kakao.com/content/65273484"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b127",
     "title_ko": "무당진경",
     "title_zh": "巫堂真经",
     "platforms": [
@@ -2642,7 +2666,7 @@
     "feedbacks": []
   },
   {
-    "id": "b127",
+    "id": "b128",
     "title_ko": "절대 실패하지 않는 아이돌의 기술",
     "title_zh": "绝不会失败的偶像技巧",
     "platforms": [
@@ -2666,7 +2690,7 @@
     "feedbacks": []
   },
   {
-    "id": "b128",
+    "id": "b129",
     "title_ko": "사이비가 세상을 구하는 방법",
     "title_zh": "邪教拯救世界的方法",
     "platforms": [
@@ -2690,7 +2714,7 @@
     "feedbacks": []
   },
   {
-    "id": "b129",
+    "id": "b130",
     "title_ko": "실종된 마왕을 찾습니다",
     "title_zh": "寻找失踪的魔王",
     "platforms": [
@@ -2714,7 +2738,7 @@
     "feedbacks": []
   },
   {
-    "id": "b130",
+    "id": "b131",
     "title_ko": "망돌의 구원자가 되었다",
     "title_zh": "成了糊咖爱豆的救世主",
     "platforms": [
@@ -2732,7 +2756,7 @@
     "feedbacks": []
   },
   {
-    "id": "b131",
+    "id": "b132",
     "title_ko": "출근 중 사건 발생 보고서",
     "title_zh": "通勤路上突发事件报告书",
     "platforms": [
@@ -2754,7 +2778,7 @@
     "feedbacks": []
   },
   {
-    "id": "b132",
+    "id": "b133",
     "title_ko": "망돌 1군 만들기 프로젝트",
     "title_zh": "糊咖爱豆冲一线企划",
     "platforms": [
