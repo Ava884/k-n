@@ -111,6 +111,7 @@ def probe_kakao(series_id):
     print(f"KAKAOPAGE  series_id = {series_id}")
     print("=" * 70)
     # 1) 已知能用的 overview（仓库 update_status.mjs 在用）
+    ctx = {}
     st, body = get(f"{BFF}/api/gateway/api/v1/content/overview?series_id={series_id}", KAKAO_HDRS)
     show("overview", st, body, 500)
     if st == 200:
@@ -126,10 +127,20 @@ def probe_kakao(series_id):
                     print(f"    rating_sum/rating_count = {avg10}（看是 10 分制还是别的）")
                 except Exception:
                     pass
-            pv = c.get("preview") or jd.get("preview")
-            if pv is not None:
-                print("    preview（含排序选项/一条预览评论）:")
-                print("      ", json.dumps(pv, ensure_ascii=False)[:1800])
+            pv = c.get("preview") or jd.get("preview") or {}
+            if isinstance(pv, dict) and pv:
+                print("    preview keys:", list(pv.keys()))
+                print("    preview.sort_opt（评论排序选项）:", json.dumps(pv.get("sort_opt"), ensure_ascii=False)[:1500])
+                print("    preview.comment（一条预览评论）:", json.dumps(pv.get("comment"), ensure_ascii=False)[:1500])
+                it = pv.get("item") or {}
+                if it.get("product_id"):
+                    ctx["single_id"] = it.get("product_id")
+                    print("    preview.item.product_id（singleid 候选）:", it.get("product_id"))
+            pc = jd.get("page_continue") or {}
+            if not ctx.get("single_id") and pc.get("first_read_product_id"):
+                ctx["single_id"] = pc.get("first_read_product_id")
+            if pc.get("first_read_product_id"):
+                print("    first_read_product_id:", pc.get("first_read_product_id"))
         except Exception as ex:
             print("    overview JSON 解析失败:", ex)
 
@@ -195,27 +206,31 @@ def probe_kakao(series_id):
         if len(seen) >= 25:
             break
 
-    # 3) 用 JS 里扒到的真实接口（v8/store/community/list/comment）试评论列表：GET / POST 和几种参数名都试
+    # 3) 按 JS 里的真实调用试评论列表：
+    #    POST /api/gateway/api/v8/store/community/list/comment
+    #    data: {seriesid, singleid, parentuid, last_comment_uid, last_like_count, last_created_dt, orderby, page, size, sort_opt}
     sid = int(series_id) if str(series_id).isdigit() else series_id
     lc = f"{BFF}/api/gateway/api/v8/store/community/list/comment"
+    single = ctx.get("single_id")
+    print(f"\n    list/comment 用的 singleid（=第一话 product_id）候选: {single}")
+    base = {"seriesid": sid, "singleid": single, "page": 0, "size": 20}
     attempts = [
-        ("GET ?series_id&page=0&size=20&sort=RECENT", lc + f"?series_id={sid}&page=0&size=20&sort=RECENT", None),
-        ("GET ?series_id&page=0&size=20&sort=LIKE", lc + f"?series_id={sid}&page=0&size=20&sort=LIKE", None),
-        ("POST {series_id,page:0,size:20,sort:'RECENT'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "RECENT"}),
-        ("POST {series_id,page:0,size:20,sort:'LIKE'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "LIKE"}),
-        ("POST {series_id,page:0,size:20,sort:'BEST'}", lc, {"series_id": sid, "page": 0, "size": 20, "sort": "BEST"}),
-        ("POST {series_id,page:0,size:20,sort:'RECENT',direction:'DESC'}", lc,
-         {"series_id": sid, "page": 0, "size": 20, "sort": "RECENT", "direction": "DESC"}),
-        ("POST {series_id,page:0,size:20}", lc, {"series_id": sid, "page": 0, "size": 20}),
-        ("POST {seriesId,page:0,size:20,sort:'RECENT'}", lc,
-         {"seriesId": sid, "page": 0, "size": 20, "sort": "RECENT"}),
+        ("POST 基础 {seriesid,singleid,page,size}", dict(base)),
+        ("POST + sort_opt=RECENT", dict(base, sort_opt="RECENT")),
+        ("POST + sort_opt=LIKE", dict(base, sort_opt="LIKE")),
+        ("POST + sort_opt=BEST", dict(base, sort_opt="BEST")),
+        ("POST + sort_opt=POPULAR", dict(base, sort_opt="POPULAR")),
+        ("POST + orderby=RECENT", dict(base, orderby="RECENT")),
+        ("POST + orderby=LIKE", dict(base, orderby="LIKE")),
+        ("POST + orderby=RECENT, sort_opt=RECENT", dict(base, orderby="RECENT", sort_opt="RECENT")),
+        ("POST singleid=None + sort_opt=RECENT", {"seriesid": sid, "singleid": None, "page": 0, "size": 20, "sort_opt": "RECENT"}),
     ]
-    print("\n    用真实接口 list/comment 试评论列表：")
-    for tag, u, data in attempts:
-        st3, b3 = request(u, KAKAO_HDRS, data=data, timeout=20)
+    print("    用真实接口 list/comment 试评论列表：")
+    for tag, payload in attempts:
+        st3, b3 = request(lc, KAKAO_HDRS, data=payload, timeout=20)
         print(f"      {tag} → HTTP {st3}")
         if st3 == 200 and b3:
-            show(f"LIST-COMMENT {tag}", st3, b3, 1000)
+            show(f"LIST-COMMENT {tag}", st3, b3, 1100)
         elif st3 not in (404, 405) and b3:
             print("         ", str(b3)[:300].replace("\n", "\\n"))
         time.sleep(0.25)
@@ -241,6 +256,46 @@ def probe_naver(product_no):
         print("    页面脚本里提到的相关地址:")
         for a in sorted(ajax)[:20]:
             print("      ", a[:160])
+
+    # 详情页引用的 JS 里找 한줄평 / 评论相关接口（评论可能是异步加载的）
+    js_urls = re.findall(r'<script[^>]+src="([^"]+\.js[^"]*)"', h)
+    print(f"    详情页 JS 文件数: {len(js_urls)}")
+    js_ctx = []
+    for s in js_urls[:15]:
+        u = s if s.startswith("http") else ("https://series.naver.com" + (s if s.startswith("/") else "/" + s))
+        st2, js = get(u, NAVER_HDRS, timeout=30, tries=1)
+        if st2 == 200 and js:
+            for kw in ("한줄평", "review", "comment"):
+                for m in list(re.finditer(kw, js, re.I))[:2]:
+                    js_ctx.append(f"[{kw}] {js[max(0, m.start()-120):m.start()+170].replace(chr(10), ' ')}")
+        time.sleep(0.15)
+    print("    JS 里的评论/한줄평 线索（最多 18 段）：")
+    seen = set()
+    for x in js_ctx:
+        k = x[:70]
+        if k in seen:
+            continue
+        seen.add(k)
+        print("      ---", x[:320])
+        if len(seen) >= 18:
+            break
+
+    # 猜 Naver 评论/한줄평 常见地址（看是不是异步接口）
+    b = "https://series.naver.com/novel"
+    guesses = [
+        ("reviewList.series", f"{b}/reviewList.series?productNo={product_no}"),
+        ("review.series", f"{b}/review.series?productNo={product_no}"),
+        ("commentList.series", f"{b}/commentList.series?productNo={product_no}"),
+        ("comment.series", f"{b}/comment.series?productNo={product_no}"),
+        ("detail&tab=review", f"{b}/detail.series?productNo={product_no}&tab=review"),
+        ("detail&tab=comment", f"{b}/detail.series?productNo={product_no}&tab=comment"),
+    ]
+    print("    Naver 评论地址试探：")
+    for tag, u in guesses:
+        st3, b3 = get(u, NAVER_HDRS, timeout=25, tries=1)
+        head = re.sub(r"\s+", " ", (b3 or ""))[:120]
+        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {head}")
+        time.sleep(0.2)
 
 
 def main():
