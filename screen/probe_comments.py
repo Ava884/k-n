@@ -192,6 +192,8 @@ def probe_kakao(series_id, single_override=""):
     gql_ctx = []
     kw_ctx = []
     deep_ctx = []
+    sort_ctx = []
+    mod_dump = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -204,6 +206,19 @@ def probe_kakao(series_id, single_override=""):
                 deep_ctx.append(js[max(0, m.start() - 900):m.start() + 700].replace("\n", " "))
                 if len(deep_ctx) >= 5:
                     break
+        if len(sort_ctx) < 10:
+            for m in re.finditer(r"sortType|sort_opt|orderBy|orderby", js):
+                if len(sort_ctx) >= 10:
+                    break
+                sort_ctx.append(js[max(0, m.start() - 140):m.start() + 200].replace("\n", " "))
+        if len(sort_ctx) < 10:
+            for m in re.finditer(r'["\'](?:RECENT|LIKE|BEST|POPULAR|NEW|FAMOUS)["\']', js):
+                if len(sort_ctx) >= 10:
+                    break
+                sort_ctx.append(js[max(0, m.start() - 120):m.start() + 160].replace("\n", " "))
+        if mod_dump is None and "69498:function" in js:
+            i0 = js.find("69498:function")
+            mod_dump = js[i0:i0 + 6000].replace("\n", " ")
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -222,6 +237,12 @@ def probe_kakao(series_id, single_override=""):
     print(f"\n    community/list/comment 调用上下文（最多 5 段，看参数名/GET还是POST）：")
     for c in deep_ctx[:5]:
         print("      ---", c[:1400])
+    print(f"\n    Kakao 排序参数/调用方上下文（最多 10 段）：")
+    for c in sort_ctx[:10]:
+        print("      ---", c[:420])
+    if mod_dump:
+        print("\n    module 69498 片段（含 list/comment 调用方的组件代码，前 5000 字）：")
+        print("      ", mod_dump[:5000])
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -363,10 +384,10 @@ def probe_naver(product_no):
                     toks.add(mm)
             print("      wcc JS 路径关键词:", " | ".join(sorted(toks)[:70]))
             n_ctx = 0
-            for m3 in re.finditer(r"prefixUrl|/list|/best|/more|comment/api|pageSize|sortType", jw):
-                print("      ctx:", jw[max(0, m3.start()-90):m3.start()+150].replace("\n", " ")[:240])
+            for m3 in re.finditer(r"v1/content|Service-Ticket|apiToken|api_token|Authorization|x-wcc|prefixUrl|/best|pageSize|sortType", jw):
+                print("      ctx:", jw[max(0, m3.start()-110):m3.start()+170].replace("\n", " ")[:280])
                 n_ctx += 1
-                if n_ctx >= 10:
+                if n_ctx >= 14:
                     break
             break
     base = "https://series.naver.com" + pre
@@ -374,16 +395,24 @@ def probe_naver(product_no):
                               "Referer": f"https://series.naver.com/novel/detail.series?productNo={product_no}"})
     g = urllib.parse.quote(gid)
     p = urllib.parse.quote(pid)
+    # 从 wcc JS 里看到的真实接口： GET {prefixUrl}v1/content/TITLE/list?{query}
     api_tries = [
-        ("GET list?groupId&pageId&page=1&pageSize=20", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20"),
-        ("GET v1/list?...", base + f"v1/list?groupId={g}&pageId={p}&page=1&pageSize=20"),
-        ("GET comments?...", base + f"comments?groupId={g}&pageId={p}&page=1&pageSize=20"),
-        ("GET list?groupId&pageId&sort=RECENT&page=1", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20&sort=RECENT"),
+        ("GET v1/content/TITLE/list?groupId&pageId&page=1&size=20",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20"),
+        ("GET v1/content/TITLE/list?...&sort=RECENT",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=RECENT"),
+        ("GET v1/content/TITLE/list?groupId&pageId&page=0&pageSize=20",
+         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=0&pageSize=20"),
+        ("GET v1/content/TITLE/list?pageId&page=1&size=20",
+         base + f"v1/content/TITLE/list?pageId={p}&page=1&size=20"),
+        ("GET v1/content/TITLE/list?pageId&sort=BEST&page=1&size=20",
+         base + f"v1/content/TITLE/list?pageId={p}&page=1&size=20&sort=BEST"),
+        ("GET list?...（旧试法）", base + f"list?groupId={g}&pageId={p}&page=1&pageSize=20"),
     ]
     print("    Naver 评论组件接口试探：")
     for tag, u in api_tries:
         st3, b3 = get(u, hdr, timeout=20, tries=1)
-        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:220].replace(chr(10), ' ')}")
+        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:260].replace(chr(10), ' ')}")
         time.sleep(0.25)
 
 
