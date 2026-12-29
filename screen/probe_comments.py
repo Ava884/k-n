@@ -68,6 +68,25 @@ def request(url, headers=None, data=None, timeout=20, tries=1):
     return None, f"ERROR {type(last).__name__}: {last}"
 
 
+def post_form(url, headers=None, data=None, timeout=20, tries=1):
+    """POST application/x-www-form-urlencoded（Kakao gateway 的 axios 封装在没显式 JSON 头时就是发这种）。"""
+    last = None
+    for _ in range(tries):
+        try:
+            hdrs = {"User-Agent": UA, "Accept": "application/json", **(headers or {}),
+                    "Content-Type": "application/x-www-form-urlencoded"}
+            body = urllib.parse.urlencode({k: v for k, v in (data or {}).items() if v is not None}).encode("utf-8")
+            req = urllib.request.Request(url, data=body, headers=hdrs, method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+        except Exception as e:
+            last = e
+            time.sleep(1)
+    return None, f"ERROR {type(last).__name__}: {last}"
+
+
 def find_key_obj(o, required):
     """递归找第一个同时含 required 里所有 key 的 dict。"""
     if isinstance(o, dict):
@@ -202,6 +221,7 @@ def probe_kakao(series_id, single_override=""):
     initsort_ctx = []
     sort_literals = []
     m91830 = None
+    m37498 = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -257,6 +277,9 @@ def probe_kakao(series_id, single_override=""):
         if m91830 is None and "91830:function" in js:
             i9 = js.find("91830:function")
             m91830 = js[i9:i9 + 2400]
+        if m37498 is None and "37498:function" in js:
+            i7 = js.find("37498:function")
+            m37498 = js[i7:i7 + 1400]
         if len(initsort_ctx) < 8:
             for m in re.finditer(r"initialSortType", js):
                 initsort_ctx.append(js[max(0, m.start() - 330):m.start() + 330])
@@ -353,6 +376,9 @@ def probe_kakao(series_id, single_override=""):
         print("\n    [Kakao] initialSortType 出现处（看默认排序值是哪个字面量，最多 8 段）：")
         for c in initsort_ctx[:8]:
             print("      >>>", c.replace("\n", " ")[:660])
+    if m37498:
+        print("\n    [Kakao] 模块 37498（m.Y 请求体预处理函数，看是不是丢 undefined / 转 key，截 1400 字）：")
+        print("      >>>", m37498.replace("\n", " "))
     print("\n    [Kakao] JS 里 sortType 字面量候选:", sort_literals)
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
@@ -398,14 +424,23 @@ def probe_kakao(series_id, single_override=""):
     ]
     for v in sort_literals[:5]:
         attempts.append((f"G 极简 + sort_opt={v}（JS 里的字面值）", {"seriesid": sid, "page": 0, "sort_opt": v}))
-    print("    用真实接口 list/comment 试评论列表（每项最多试 2 次）：")
+    print("    用真实接口 list/comment 试评论列表——form-urlencoded（axios 封装默认发这种；每项最多试 2 次）：")
     for tag, payload in attempts:
-        st3, b3 = request(lc, kh, data=payload, timeout=20, tries=2)
-        print(f"      {tag} → HTTP {st3}")
+        st3, b3 = post_form(lc, kh, data=payload, timeout=20, tries=2)
+        print(f"      [FORM] {tag} → HTTP {st3}")
         if st3 == 200 and b3:
-            show(f"LIST-COMMENT {tag}", st3, b3, 1600)
+            show(f"LIST-COMMENT FORM {tag}", st3, b3, 2000)
         elif st3 not in (404, 405) and b3:
             print("         ", str(b3)[:300].replace("\n", "\\n"))
+        time.sleep(0.3)
+    print("    再试 JSON 版（保留对照，只试 3 个最短的）：")
+    for tag, payload in attempts[:3]:
+        st3, b3 = request(lc, kh, data=payload, timeout=20, tries=1)
+        print(f"      [JSON] {tag} → HTTP {st3}")
+        if st3 == 200 and b3:
+            show(f"LIST-COMMENT JSON {tag}", st3, b3, 1600)
+        elif st3 not in (404, 405) and b3:
+            print("         ", str(b3)[:200].replace("\n", "\\n"))
         time.sleep(0.3)
 
 
