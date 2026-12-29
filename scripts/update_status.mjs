@@ -1,5 +1,5 @@
 // 自动更新韩文小说连载状态（连载 / 完结 / 停更）
-// 数据源：books.json 中的 url / urls（RidiBooks、KakaoPage、Naver Series 官方页）
+// 数据源：books.json 中的 url / urls（RidiBooks、KakaoPage、Naver Series 官方页；Ridi 作品页被拦时改用 Ridi 接口）
 // 规则（方案 B）：
 //   1. 官方标完结 -> 完结
 //   2. 官方标休载（Naver 휴재 标签 / Ridi # 휴재 标签） -> 停更
@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { normDate } from './sync.mjs';
 
 const BASE_PATH = resolve(process.cwd(), 'books.json');
 const JS_PATH = resolve(process.cwd(), 'books.js');
@@ -192,43 +193,26 @@ export function parseRidi(html, id) {
   };
 }
 
-// ---------------- Ridi Markdown（经 r.jina.ai 公共阅读器读取，避开 Cloudflare 指纹挑战） ----------------
-export function parseRidiMarkdown(md, id) {
-  if (!md || !md.includes('Markdown Content:')) throw new Error('Ridi Markdown 内容无效');
-  const kwPos = md.indexOf('## 이 작품의 키워드');
-  const header = kwPos > 0 ? md.slice(0, kwPos) : md.slice(0, 8000);
-  const kwSection = kwPos > 0 ? md.slice(kwPos, kwPos + 900) : '';
-
-  // 关键词标签在 Markdown 里无空格，形如 #연재완결 / #연재중 / #휴재
-  let isCompleted = null;
-  if (kwSection.includes('#연재완결') || kwSection.includes('# 연재완결')) isCompleted = true;
-  else if (kwSection.includes('#연재중') || kwSection.includes('# 연재중')) isCompleted = false;
-  if (isCompleted === null) throw new Error('Ridi Markdown 未识别到官方连载/完结关键词');
-
-  const officialHiatus = kwSection.includes('#휴재') || kwSection.includes('# 휴재');
-
-  // 周期行：头部区域独立成行的 매주 ... / 매일 ...
-  let scheduleLabel = '';
-  const sm = header.match(/^\s*\*?\s*(매주[^\n]+)$/m) || header.match(/^\s*\*?\s*(매일[^\n]*)$/m);
-  if (sm) scheduleLabel = sm[1].trim();
-  const hasFixedSchedule = Boolean(
-    scheduleLabel &&
-    !/비정기|불규칙/.test(scheduleLabel) &&
-    (/매일/.test(scheduleLabel) || /[월화수목금토일]/.test(scheduleLabel))
-  );
-
-  // 日期行：形如 "2026.12.25 업데이트"
-  let lastDateStr = '';
-  const dm = header.match(/(\d{4}\.\d{2}\.\d{2})\s*업데이트/);
-  if (dm) lastDateStr = dm[1];
-
+// ---------------- Ridi 接口（作品页被 Cloudflare 拦下时的兜底；接口没有周课表，按无固定周期算） ----------------
+export function parseRidiApi(jsonText, id) {
+  const d = (JSON.parse(jsonText) || {}).data || {};
+  const md = d.metadata || {};
+  const tags = new Set((Array.isArray(d.keywords) ? d.keywords : []).map(k => String((k && k.name) || '').replace(/\s+/g, '')));
+  let isCompleted = typeof md.seriesIsComplete === 'boolean' ? md.seriesIsComplete : null;
+  if (isCompleted === null) {
+    if (tags.has('연재완결')) isCompleted = true;
+    else if (tags.has('연재중')) isCompleted = false;
+  }
+  if (isCompleted === null) throw new Error('Ridi 接口未给出连载/完结标识，跳过此源');
+  const raw = String(md.seriesLastVolumeRegisteredAt || '').slice(0, 8);
+  const lastDateStr = /^\d{8}$/.test(raw) ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : '';
   return {
     platform: 'RidiBooks',
     id: String(id),
     isCompleted,
-    officialHiatus,
-    hasFixedSchedule,
-    scheduleLabel: scheduleLabel || '(无)',
+    officialHiatus: tags.has('휴재'),
+    hasFixedSchedule: false,
+    scheduleLabel: '(接口无课表)',
     lastMs: parseDateKST(lastDateStr),
     lastDateStr,
   };
@@ -358,20 +342,19 @@ export function decideStatus(parsed, nowMs = Date.now()) {
 
 async function fetchOneSource(src) {
   if (src.platform === 'RidiBooks') {
-    // 先尝试直连（若环境未被 Cloudflare 指纹拦截则最快，403 不会重试直接抛出）；
-    // 失败后走 r.jina.ai 公共阅读器读取 Markdown 兜底（浏览器渲染，无需密钥）。
+    // 先直连作品页（有周课表；403 不重试直接抛出）；被 Cloudflare 拦下就改走 Ridi 接口（没有课表，按无固定周期算）
     try {
-      const html = await fetchText(src.url, {}, 20000);
-      return parseRidi(html, src.id);
+      return parseRidi(await fetchText(src.url, {}, 20000), src.id);
     } catch (directErr) {
-      const jinaUrl = `https://r.jina.ai/${src.url}`;
-      const md = await fetchText(jinaUrl, { Accept: 'text/plain, */*' }, 60000);
-      if (!md.includes('Markdown Content:') || !md.includes('## 이 작품의 키워드')) {
-        throw new Error(`Ridi 直连失败且 jina 返回异常（直连错误: ${String(directErr && directErr.message || directErr).slice(0, 50)}）`);
+      const brief = e => String(e && e.message || e).slice(0, 60);
+      try {
+        const json = await fetchText(`https://api.ridibooks.com/v2/books/${src.id}`, { Accept: 'application/json', Origin: 'https://ridibooks.com', Referer: 'https://ridibooks.com/' });
+        const parsed = parseRidiApi(json, src.id);
+        parsed.viaApi = true;
+        return parsed;
+      } catch (apiErr) {
+        throw new Error(`作品页和接口都没取到（作品页: ${brief(directErr)}；接口: ${brief(apiErr)}）`);
       }
-      const parsed = parseRidiMarkdown(md, src.id);
-      parsed.viaJina = true;
-      return parsed;
     }
   }
   if (src.platform === 'KakaoPage') {
@@ -401,7 +384,7 @@ async function evaluateBook(book, nowMs) {
           oldStatus: book.status,
           newStatus: decision.status,
           reason: decision.reason,
-          platform: parsed.viaJina ? src.platform + '+jina' : src.platform,
+          platform: parsed.viaApi ? src.platform + '(接口)' : src.platform,
           url: src.url,
           lastDate: parsed.lastDateStr || (parsed.isCompleted ? '(完结无需日期)' : ''),
           schedule: parsed.scheduleLabel,
@@ -425,16 +408,11 @@ function serializeBooksJs(publicBooks) {
   return 'window.__BOOKS__ = ' + json + ';\n';
 }
 
-function fingerprintWithoutUpdatedAt(book) {
-  const { updated_at: _ignored, ...rest } = book;
-  return JSON.stringify(rest);
-}
-
 export async function main() {
   if (!existsSync(BASE_PATH)) throw new Error('找不到 books.json');
   const books = JSON.parse(readFileSync(BASE_PATH, 'utf8'));
   const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
+  const today = normDate(nowMs);
 
   console.log(`开始检查 ${books.length} 本书的状态（规则：官方完结→完结；官方休载→停更；有固定周期 ${THRESHOLD_FIXED_DAYS} 天无正篇→停更；无固定周期 ${THRESHOLD_IRREGULAR_DAYS} 天无正篇→停更）`);
 
@@ -463,11 +441,8 @@ export async function main() {
       return;
     }
     if (r.newStatus !== b.status) {
-      const beforeFp = fingerprintWithoutUpdatedAt(b);
       b.status = r.newStatus;
-      if (fingerprintWithoutUpdatedAt(b) !== beforeFp) {
-        b.updated_at = nowIso;
-      }
+      b.updated_at = today;
       changed.push({ b, r });
       console.log(`  [变更] ${b.id} 《${b.title_zh || b.title_ko}》 ${r.oldStatus} -> ${r.newStatus} | 来源 ${r.platform} | 最后正篇 ${r.lastDate || '-'} | 依据: ${r.reason}`);
     } else {

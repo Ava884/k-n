@@ -333,6 +333,15 @@ function fingerprintWithoutUpdatedAt(book) {
   return JSON.stringify(rest);
 }
 
+// updated_at 统一写成「北京时间日期」YYYY-MM-DD。书库里历史上有三种写法（日期、带毫秒的 ISO、带微秒的 ISO），
+// 日期字符串原样保留，其它能解析的换算成 UTC+8 的日期，解析不了的用 fallback
+export function normDate(v, fallback = '') {
+  const s = String(v ?? '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const ms = typeof v === 'number' ? v : Date.parse(s.replace(/(\.\d{3})\d+/, '$1'));
+  return Number.isFinite(ms) ? new Date(ms + 8 * 3600000).toISOString().slice(0, 10) : fallback;
+}
+
 export function syncBooks({
   base = [],
   subs = [],
@@ -341,7 +350,7 @@ export function syncBooks({
   thresholdDays = DEFAULT_THRESHOLD_DAYS,
   now = Date.now(),
 }) {
-  const nowIso = new Date(now).toISOString();
+  const today = normDate(now);
 
   const allBooks = base.map(b => {
     const urls = (Array.isArray(b.urls) && b.urls.length) ? b.urls.slice() : (b.url ? [b.url] : []);
@@ -351,6 +360,7 @@ export function syncBooks({
       urls,
       platforms,
       derivatives: Array.isArray(b.derivatives) ? b.derivatives.slice() : [],
+      updated_at: normDate(b.updated_at, today),
     };
     if (Array.isArray(b.title_zh_aliases)) copy.title_zh_aliases = b.title_zh_aliases.slice();
     if (Array.isArray(b.feedbacks)) copy.feedbacks = b.feedbacks.map(x => ({ ...x }));
@@ -502,7 +512,7 @@ export function syncBooks({
       verified: (review === '通过' || days >= thresholdDays) ? '已核实' : '待核实',
       disputed: false,
       submitted_at: new Date(t).toISOString(),
-      updated_at: nowIso,
+      updated_at: today,
     };
     if (review === '通过') reviewStats.approved++;
     accepted.push(entry);
@@ -608,7 +618,7 @@ export function syncBooks({
     const init = initialState.get(b);
     if (!init) continue;
     const changed = fingerprintWithoutUpdatedAt(b) !== init.fp;
-    b.updated_at = changed ? nowIso : init.updated_at;
+    b.updated_at = changed ? today : init.updated_at;
   }
 
   // 链接只用于核实「这本书是否真实存在」：已核实的书不再对外展示链接。
