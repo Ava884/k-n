@@ -9,11 +9,14 @@
   ① 从 Ridi「판타지 웹소설」榜单接口取候选（跳过 books.json 已收录 + seen_ids.json 抓过的）
   ② 逐本抓 评分分布 + 低分评论（按评分从低到高）
   ③ 调 node 跑 filter_rules.mjs 规则引擎（v1.4）
-  ④ 顺手查每本书在 Naver Series / KakaoPage 有没有同名作品（按书名+作者匹配），并预填中文书名
+  ④ 顺手查每本书在 Naver Series / KakaoPage 有没有同名作品（按书名+作者匹配）、抓两家的评分和评论区，并预填中文书名
      （screen/zh_hints.json 里的人工译名优先，没有的用免费翻译接口粗翻）
-  ⑤ 把结果写成一张可点击的审核页 review.html（蓝色「Ridi 直达 ↗」+ 中文译名 / 其它平台 / 衍生 填写区 + 保留/删除按钮）
+  ⑤ 查作者的其他作品（言情 / 19禁 分类 → 标红 / 标黄，收 降为待定）
+  ⑥ 把结果写成一张可点击的审核页 review.html（蓝色「Ridi 直达 ↗」+ 中文译名 / 其它平台 / 衍生 填写区 + 保留/删除按钮
+     + 回收站 / 搁置区），审完在页面里导出 books.json / books.js / reviewed.json
 
   --recheck N：把档案里最近抓过的 N 本重新按完整候选审一遍（上一轮没审完 / 审核页过期时用），不算新候选
+  --decisions：审核决定记录 reviewed.json（导出书库时一并下载、上传到仓库根目录；点过「删除」的才进回收站）
 """
 import argparse
 import html
@@ -23,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone, timedelta
@@ -44,8 +48,7 @@ KST = timezone(timedelta(hours=9))
 # ============================ 一、抓取 ============================
 
 def raw_get(url, timeout=30):
-    """三级抓取：① 标准库直连 → ② curl_cffi（浏览器 TLS 指纹）→ ③ r.jina.ai 阅读器兜底。
-       三级都失败时把每一级的原因都带上：原来只报最后一级，Cloudflare 拦截会被显示成 jina 超时。"""
+    """两级抓取：① 标准库直连 → ② curl_cffi（浏览器 TLS 指纹）。两级都失败时把每一级的原因都带上。"""
     errs = []
     try:
         req = urllib.request.Request(url, headers=HDRS)
@@ -64,17 +67,7 @@ def raw_get(url, timeout=30):
         errs.append(f"curl_cffi HTTP {r.status_code}")
     except Exception as e:
         errs.append(f"curl_cffi: {e}")
-    try:
-        req = urllib.request.Request("https://r.jina.ai/" + url,
-                                     headers={"User-Agent": UA, "Accept": "text/plain"})
-        with urllib.request.urlopen(req, timeout=timeout + 40) as r:
-            txt = r.read().decode("utf-8", "replace")
-        if "{" in txt:
-            return txt[txt.find("{"): txt.rfind("}") + 1]
-        errs.append("jina 返回内容里没有 JSON")
-    except Exception as e:
-        errs.append(f"jina: {e}")
-    raise RuntimeError("三级抓取都失败 → " + " | ".join(errs))
+    raise RuntimeError("两级抓取都失败 → " + " | ".join(errs))
 
 
 def http_json(url, tries=3, timeout=30):
@@ -92,11 +85,61 @@ def norm_title(t):
     return re.sub(r"[\s\W_]+", "", str(t or "")).lower()
 
 
+# 平台连通性保险丝：某个平台连续失败 3 次（多半是被限流 / 封了），本轮后面直接跳过它。
+# 不然每本书都要干等几轮超时，20 本就能把工作流 20 分钟的上限耗光，整轮白跑（实测有过跑 25 分钟的）。
+# Naver / KakaoPage 的搜索、评论、评分、作者核查都走这里；Ridi 不受影响。
+PLAT_FUSE_LIMIT = 3
+PLAT_FUSE = {"KakaoPage": 0, "NaverSeries": 0}   # 连续失败次数
+PLAT_DOWN = set()                                # 本轮已放弃的平台
+_PLAT_HOSTS = (("bff-page.kakao.com", "KakaoPage"), ("page.kakao.com", "KakaoPage"), ("series.naver.com", "NaverSeries"))
+
+
+class PlatformDown(RuntimeError):
+    """本轮已放弃该平台（调用方按普通请求失败处理即可）。"""
+
+
+def plat_of_url(url):
+    host = (urllib.parse.urlparse(str(url or "")).hostname or "").lower()
+    return next((name for h, name in _PLAT_HOSTS if host == h or host.endswith("." + h)), "")
+
+
+def _plat_check(url):
+    """该平台本轮已放弃 → 立刻抛错，不再发请求、不再重试。"""
+    name = plat_of_url(url)
+    if name in PLAT_DOWN:
+        raise PlatformDown(f"{name} 本轮已放弃（连续失败 {PLAT_FUSE_LIMIT} 次）")
+    return name
+
+
+def _plat_result(url, ok, err=None):
+    """记一次该平台的成功 / 失败；连续失败到上限就放弃它，后面不再请求。
+       单本资源的 4xx（404 下架、400 参数错）说明平台是通的，不算故障、也不计入连续失败。"""
+    name = plat_of_url(url)
+    if not name:
+        return
+    if not ok and isinstance(err, urllib.error.HTTPError) and err.code < 500 and err.code not in (403, 429):
+        ok = True
+    if ok:
+        PLAT_FUSE[name] = 0
+        return
+    PLAT_FUSE[name] += 1
+    if PLAT_FUSE[name] >= PLAT_FUSE_LIMIT and name not in PLAT_DOWN:
+        PLAT_DOWN.add(name)
+        print(f"  ! {name} 连续失败 {PLAT_FUSE[name]} 次，本轮后面不再请求它（搜索 / 评论 / 评分 / 作者核查都跳过）")
+
+
 def plain_get(url, headers=None, timeout=20):
-    """普通 GET 取文本（Naver / KakaoPage 搜索、翻译接口用）：只走标准库，失败直接抛，不走 curl_cffi / jina 兜底。"""
+    """普通 GET 取文本（Naver / KakaoPage 搜索、翻译接口用）：只走标准库，失败直接抛，不走 curl_cffi 兜底。"""
+    _plat_check(url)
     req = urllib.request.Request(url, headers={**HDRS, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read().decode("utf-8", "replace")
+    except Exception as e:
+        _plat_result(url, False, e)
+        raise
+    _plat_result(url, True)
+    return body
 
 
 def split_names(s):
@@ -155,37 +198,51 @@ def hit_flags(raw_title, title, author, authors):
 
 KAKAO_HDRS = {"Origin": "https://page.kakao.com", "Referer": "https://page.kakao.com/"}
 NAVER_SEARCH = "https://series.naver.com/search/search.series?t=novel&q={q}"
-KAKAO_SEARCH = "https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=0&size=10"
+NAVER_DETAIL = "https://series.naver.com/novel/detail.series?productNo={no}"
+KAKAO_SEARCH = "https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword={q}&page=0&size={size}"
 KAKAO_KIND = {"웹소설": "novel", "웹툰": "webtoon", "책": "book"}
 DERIV_NAME = {"webtoon": "漫画", "book": "韩版电子书"}
+
+
+def naver_search(q):
+    """Naver Series 小说搜索页 → [{product_no, title, author}]。按书名找同名作品、按笔名找作者的作品都用它。"""
+    page = plain_get(NAVER_SEARCH.format(q=urllib.parse.quote(q)))
+    out = []
+    for block in re.findall(r"<li[^>]*>([\s\S]*?)</li>", page):
+        m = re.search(r'href="/novel/detail\.series\?productNo=(\d+)"[^>]*class="[^"]*N=a:nov\.title[^"]*"[^>]*>([\s\S]*?)</a>', block)
+        if not m:
+            continue
+        au = re.search(r'<span class="author">([\s\S]*?)</span>', block)
+        out.append({"product_no": m.group(1),
+                    "title": re.sub(r"\s*\(총.*$", "", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip(),
+                    "author": html.unescape(re.sub(r"<[^>]+>", "", au.group(1))).strip() if au else ""})
+    return out
+
+
+def kakao_search(q, size=10):
+    """KakaoPage 搜索接口 → 系列列表（一次搜全部类别：小说 / 网页漫画 / 书籍）。"""
+    j = json.loads(plain_get(KAKAO_SEARCH.format(q=urllib.parse.quote(q), size=size), headers=KAKAO_HDRS))
+    return (j.get("result") or {}).get("list") or []
 
 
 def match_naver(title, authors):
     """Naver Series 搜索同名小说 → [{platform,url,title,author,kind,exact,tmatch,amatch}]。
        kind: novel = 小说连载页（可当其它平台链接）/ book = 单行本 / webtoon = 漫画版；exact = 书名相同且作者对得上。"""
-    page = plain_get(NAVER_SEARCH.format(q=urllib.parse.quote(title)))
     hits = []
-    for block in re.findall(r"<li[^>]*>([\s\S]*?)</li>", page):
-        m = re.search(r'href="/novel/detail\.series\?productNo=(\d+)"[^>]*class="[^"]*N=a:nov\.title[^"]*"[^>]*>([\s\S]*?)</a>', block)
-        if not m:
-            continue
-        ht = re.sub(r"\s*\(총.*$", "", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
-        au = re.search(r'<span class="author">([\s\S]*?)</span>', block)
-        ha = html.unescape(re.sub(r"<[^>]+>", "", au.group(1))).strip() if au else ""
-        if not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
+    for it in naver_search(title):
+        ht, ha = it["title"], it["author"]
+        if not ht or not title_close(ht, title):  # 搜索会顺带带出别的书，名字对不上的不列
             continue
         tmatch, amatch = hit_flags(ht, title, ha, authors)
-        hits.append({"platform": "NaverSeries", "url": f"https://series.naver.com/novel/detail.series?productNo={m.group(1)}",
+        hits.append({"platform": "NaverSeries", "url": NAVER_DETAIL.format(no=it["product_no"]),
                      "title": ht, "author": ha, "kind": edition_kind(ht, ha), "exact": tmatch and amatch,
                      "tmatch": tmatch, "amatch": amatch})
     return hits
 
 
 def match_kakao(title, authors):
-    """KakaoPage 搜索同名作品（一次搜全部类别：小说 / 网页漫画 / 书籍）。"""
-    j = json.loads(plain_get(KAKAO_SEARCH.format(q=urllib.parse.quote(title)), headers=KAKAO_HDRS))
     hits = []
-    for it in ((j.get("result") or {}).get("list") or []):
+    for it in kakao_search(title):
         kind = KAKAO_KIND.get(it.get("category"))
         if not kind or it.get("type") != "SERIES" or not it.get("series_id"):
             continue
@@ -206,17 +263,18 @@ def match_kakao(title, authors):
 # ---------- 作者历史作品核查（按作者→其他作品；只查 待定/收/优先收 的候选） ----------
 ROMANCE_CAT_RE = re.compile(
     r"로맨스|로판|로맨스\s*판타지|비엘|백합|오메가버스|BL(?![a-zA-Z])|GL(?![a-zA-Z])|言情|耽美|纯爱", re.I)
-NAVER_DETAIL = "https://series.naver.com/novel/detail.series?productNo={no}"
 NAVER_AUTHOR_DETAIL_MAX = 4   # Naver 作者其他作品最多点进去几部（拿分类/年龄）
 RIDI_AUTHOR_LIMIT = 20   # 实测 Ridi 作者作品接口 limit 最大只接 20（30/50 会 400）
 
 
-def _plain_get_retry(url, headers=None, tries=2, timeout=25):
-    """Naver / Kakao 直连偶发超时：作者历史核查用的小重试（失败最后仍抛出，由调用方跳过）。"""
+def _plain_get_retry(url, headers=None, tries=2, timeout=15):
+    """Naver / Kakao 直连偶发超时：详情页用的小重试（失败最后仍抛出，由调用方跳过）。"""
     last = None
     for k in range(tries):
         try:
             return plain_get(url, headers=headers, timeout=timeout)
+        except PlatformDown:
+            raise
         except Exception as ex:
             last = ex
             time.sleep(0.8 + k)
@@ -225,7 +283,7 @@ def _plain_get_retry(url, headers=None, tries=2, timeout=25):
 
 def _naver_detail_meta(product_no):
     """Naver Series 作品详情页 → (分类名列表, 是否 19세/成人)。"""
-    h = _plain_get_retry(NAVER_DETAIL.format(no=product_no))
+    h = naver_detail_html(product_no)
     m = re.search(r'<ul class="end_info[^"]*"[\s\S]*?</ul>\s*</li>\s*</ul>', h)
     seg = m.group(0) if m else ""
     cats = []
@@ -237,34 +295,38 @@ def _naver_detail_meta(product_no):
     return cats, adult
 
 
-def _naver_search_author(author):
-    """按作者笔名搜 Naver Series 小说 → [{platform, product_no, title, author, url}]（调用方再按作者精确比对）。"""
-    page = _plain_get_retry(NAVER_SEARCH.format(q=urllib.parse.quote(author)))
-    out = []
-    for block in re.findall(r"<li[^>]*>([\s\S]*?)</li>", page):
-        m = re.search(r'href="/novel/detail\.series\?productNo=(\d+)"[^>]*class="[^"]*N=a:nov\.title[^"]*"[^>]*>([\s\S]*?)</a>', block)
-        if not m:
+def _naver_author_works(author):
+    """按笔名搜 Naver Series 小说，只留作者完全是这个笔名的 → [{platform, title, url, cats, adult}]（前几部点进去拿分类）。"""
+    na = norm_title(author)
+    lst, n_detail, detail_fail, detail_broken = [], 0, 0, False
+    for it in naver_search(author):
+        if norm_title(it["author"]) != na or not it["title"]:
             continue
-        t = re.sub(r"\s*\(총.*$", "", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
-        au = re.search(r'<span class="author">([\s\S]*?)</span>', block)
-        ha = html.unescape(re.sub(r"<[^>]+>", "", au.group(1))).strip() if au else ""
-        if t:
-            out.append({"platform": "NaverSeries", "product_no": m.group(1), "title": t, "author": ha,
-                        "url": NAVER_DETAIL.format(no=m.group(1))})
-    return out
+        cats, adult = [], False
+        if n_detail < NAVER_AUTHOR_DETAIL_MAX and not detail_broken:
+            try:
+                cats, adult = _naver_detail_meta(it["product_no"])
+                detail_fail = 0
+            except PlatformDown:
+                raise
+            except Exception as ex:
+                detail_fail += 1
+                if detail_fail >= 2:
+                    detail_broken = True
+                print(f"  ! 作者历史：Naver 详情 {it['product_no']} 抓取失败（分类未查）: {ex}")
+            n_detail += 1
+            time.sleep(0.25)
+        lst.append({"platform": "NaverSeries", "title": it["title"], "url": NAVER_DETAIL.format(no=it["product_no"]),
+                    "cats": cats, "adult": adult})
+    return lst
 
 
 def _kakao_author_works(author):
-    """按笔名搜 KakaoPage 系列 → 该作者的作品（结果自带 category / sub_category）。"""
-    url = ("https://bff-page.kakao.com/api/gateway/api/v2/search/series?keyword="
-           + urllib.parse.quote(author) + "&page=0&size=30")
-    j = json.loads(_plain_get_retry(url, headers=KAKAO_HDRS))
+    """按笔名搜 KakaoPage 系列 → 该作者的小说 / 书籍类作品（结果自带 category / sub_category）。"""
     na = norm_title(author)
     out = []
-    for it in ((j.get("result") or {}).get("list") or []):
-        if it.get("type") != "SERIES" or not it.get("series_id"):
-            continue
-        if str(it.get("category") or "") == "웹툰":   # 只关心小说/书籍类作品
+    for it in kakao_search(author, size=30):
+        if it.get("type") != "SERIES" or not it.get("series_id") or str(it.get("category") or "") == "웹툰":
             continue
         names = [norm_title(x) for x in re.split(r"[,/、]", str(it.get("authors") or "")) if x.strip()]
         if na and na not in names:
@@ -329,7 +391,7 @@ def _ridi_best_edition(book, cache):
     if not wt:
         return None, []
     cand_id = str(book.get("book_id") or "")
-    cur_rc = _rating_count(book) or int(((book.get("rating_agg") or {}).get("count")) or 0)
+    cur_rc = rating_count(book)
     group = []
     for w in _ridi_author_works(aids, cache):
         if w.get("set") or not w.get("book_id"):
@@ -409,71 +471,30 @@ def _author_work_flag(w):
 def author_check(cands, items, dropped_plats=()):
     """只查 待定/收/优先收 候选的作者其他作品：
        其他作品分类含 言情/BL/GL → level=red（收/优先收 降为待定）；仅 19禁 非言情 → level=yellow（只提示）。
-       结果写到 cand['author_history']；被降级的 item 里留 verdict_before_author。"""
-    dropped = set(dropped_plats or ())
-    ridi_cache, naver_cache, kakao_cache = {}, {}, {}
+       结果写到 cand['author_history']；被降级的 item 里留 verdict_before_author。
+       Naver / KakaoPage 走平台保险丝（连续失败就整轮放弃），同一个笔名只查一次。"""
+    blocked = set(dropped_plats or ())
+    ridi_cache, cache = {}, {"NaverSeries": {}, "KakaoPage": {}}
     stats = {"red": 0, "yellow": 0, "clean": 0, "none": 0}
-    naver_blocked = "NaverSeries" in dropped
-    naver_fail_streak = 0
-    kakao_blocked = "KakaoPage" in dropped
-    kakao_fail_streak = 0
     for c, s in zip(cands, items or []):
         if not isinstance(s, dict) or s.get("verdict") not in ("收", "优先收", "待定"):
             continue
         authors = [str(x) for x in (c.get("authors") or []) if str(x).strip()]
-        works = []
-        works += _ridi_author_works(c.get("author_ids") or [], ridi_cache)
-
+        works = _ridi_author_works(c.get("author_ids") or [], ridi_cache)
         for name in authors[:1]:
-            if not naver_blocked:
-                if name not in naver_cache:
-                    lst = []
+            for plat, fn in (("NaverSeries", _naver_author_works), ("KakaoPage", _kakao_author_works)):
+                if plat in blocked or plat in PLAT_DOWN:
+                    continue
+                if name not in cache[plat]:
                     try:
-                        na = norm_title(name)
-                        n_detail, detail_fail, detail_broken = 0, 0, False
-                        for it in _naver_search_author(name):
-                            if norm_title(it.get("author") or "") != na:
-                                continue
-                            cats, adult = [], False
-                            if n_detail < NAVER_AUTHOR_DETAIL_MAX and not detail_broken:
-                                try:
-                                    cats, adult = _naver_detail_meta(it["product_no"])
-                                    detail_fail = 0
-                                except Exception as ex:
-                                    detail_fail += 1
-                                    if detail_fail >= 2:
-                                        detail_broken = True
-                                    print(f"  ! 作者历史：Naver 详情 {it['product_no']} 抓取失败（分类未查）: {ex}")
-                                n_detail += 1
-                                time.sleep(0.25)
-                            lst.append({"platform": "NaverSeries", "title": it["title"], "url": it["url"],
-                                        "cats": cats, "adult": adult})
-                        naver_cache[name] = lst[:12]
-                        naver_fail_streak = 0
+                        cache[plat][name] = fn(name)[:12]
+                    except PlatformDown:
+                        cache[plat][name] = []
                     except Exception as ex:
-                        naver_fail_streak += 1
-                        print(f"  ! 作者历史：Naver 搜作者「{name}」失败（跳过）: {ex}")
-                        naver_cache[name] = []
-                        if naver_fail_streak >= 3:
-                            naver_blocked = True
-                            print("  ! 作者历史：Naver 连续失败 3 次，本轮不再查 Naver 作者")
+                        print(f"  ! 作者历史：{plat} 搜作者「{name}」失败（跳过）: {ex}")
+                        cache[plat][name] = []
                     time.sleep(0.3)
-                works += naver_cache.get(name) or []
-
-            if not kakao_blocked:
-                if name not in kakao_cache:
-                    try:
-                        kakao_cache[name] = _kakao_author_works(name)[:12]
-                        kakao_fail_streak = 0
-                    except Exception as ex:
-                        kakao_fail_streak += 1
-                        print(f"  ! 作者历史：KakaoPage 搜作者「{name}」失败（跳过）: {ex}")
-                        kakao_cache[name] = []
-                        if kakao_fail_streak >= 3:
-                            kakao_blocked = True
-                            print("  ! 作者历史：KakaoPage 连续失败 3 次，本轮不再查 Kakao 作者")
-                    time.sleep(0.3)
-                works += kakao_cache.get(name) or []
+                works += cache[plat].get(name) or []
 
         others = _other_works(works, c)
         for w in others:
@@ -516,12 +537,16 @@ def _mt_mymemory(text):
     return html.unescape(str(((j.get("responseData") or {}).get("translatedText")) or "")).strip()
 
 
+MT_FUSE_LIMIT = 2   # 连续几个书名两个接口都翻译失败（多半是接口不通）就停
+
+
 def auto_translate(titles):
     """免费翻译把韩文书名粗翻成中文（只作预填，审核时可改）：先 Google gtx，失败再 MyMemory 兜底。
-       返回 {韩文书名: 中文}；任何一条失败都只是跳过。"""
+       返回 {韩文书名: 中文}；任何一条失败都只是跳过；连续 MT_FUSE_LIMIT 条都失败就停（接口不通时每条要干等 30 秒）。"""
     out = {}
     cnt = {"google": 0, "mymemory": 0}
-    for t in titles:
+    streak = 0
+    for i, t in enumerate(titles):
         got = ""
         try:
             got = _mt_google(t)
@@ -536,7 +561,14 @@ def auto_translate(titles):
                     cnt["mymemory"] += 1
             except Exception as e:
                 print(f"  ! 机器翻译(MyMemory)也失败（跳过）: {t} → {e}")
-        if got and got.strip().lower() != str(t).strip().lower():
+        if not got:
+            streak += 1
+            if streak >= MT_FUSE_LIMIT:
+                print(f"  ! 机器翻译连续 {streak} 个书名失败（接口多半不通），剩下 {len(titles) - i - 1} 本不再翻译")
+                break
+            continue
+        streak = 0
+        if got.strip().lower() != str(t).strip().lower():
             out[t] = got
         time.sleep(0.2)
     if titles:
@@ -545,7 +577,8 @@ def auto_translate(titles):
 
 
 def load_zh_hints(here):
-    """人工预填的中文译名：screen/zh_hints.json → {ridi书号: 中文}（优先于机器翻译；文件不存在就当空）。"""
+    """人工预填的中文译名：screen/zh_hints.json → {ridi书号 或 韩文书名: 中文}（优先于机器翻译；文件不存在就当空）。
+       按书名写的条目换个版本书号变了也还能用。"""
     p = Path(here) / "zh_hints.json"
     if not p.exists():
         return {}
@@ -642,7 +675,7 @@ def load_state(path):
        ids     : 抓过的 Ridi 书号（去重用）
        archive : 候选档案（回收站）：ridi书号 → 书名/作者/链接/抓取时状态/日期/判定
        watch   : 在库连载书的复评基线：ridi书号 → 上次抽检的低分占比/差评数/日期
-    """
+       文件坏了（上传时截断之类）就直接停：这个文件是过去所有审核记录的唯一存档，不能当空的继续跑、再把它覆盖掉。"""
     st = {"ids": [], "archive": {}, "watch": {}}
     p = Path(path) if path else None
     if p and p.exists():
@@ -651,9 +684,21 @@ def load_state(path):
             st["ids"] = list(j.get("ids") or [])
             st["archive"] = dict(j.get("archive") or {})
             st["watch"] = dict(j.get("watch") or {})
-        except Exception:
-            pass
+        except Exception as e:
+            sys.exit(f"[error] 状态文件 {p} 读不出来（不是合法 JSON，可能上传时损坏）：{e}\n"
+                     "         为了不把整份档案覆盖掉，本轮已停止。请先在 GitHub 上把这个文件恢复成上一版再跑。")
     return st
+
+
+def compact_author(ah):
+    """档案里的作者历史快照只留被标记（言情 / 19禁）的作品和计数：没被标记的作品列表回收站里用不上，
+       却占了这个文件一大半体积。旧档案里的完整快照读出来照样能显示。"""
+    if not isinstance(ah, dict):
+        return None
+    works = [w for w in (ah.get("works") or []) if isinstance(w, dict)]
+    return {"level": ah.get("level"), "red": int(ah.get("red") or 0), "yellow": int(ah.get("yellow") or 0),
+            "others": ah.get("others", sum(1 for w in works if w.get("flag") not in ("red", "yellow"))),
+            "works": [w for w in works if w.get("flag") in ("red", "yellow")][:8]}
 
 
 def save_state(path, st):
@@ -661,9 +706,17 @@ def save_state(path, st):
         return
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
+    archive = {}
+    for key, e in (st.get("archive") or {}).items():
+        if not isinstance(e, dict):
+            continue
+        e.pop("platform", None)                     # 键名里已经带平台（ridi:书号），这个字段没人读
+        if "author" in e:
+            e["author"] = compact_author(e["author"])
+        archive[key] = e
     out = {"updated_at": datetime.now(KST).strftime("%Y-%m-%d"),
            "ids": list(dict.fromkeys(st.get("ids") or []))[-3000:],
-           "archive": st.get("archive") or {},
+           "archive": archive,
            "watch": st.get("watch") or {}}
     p.write_text(json.dumps(out, ensure_ascii=False, indent=0), encoding="utf-8")
 
@@ -710,27 +763,14 @@ def fetch_reviews(book_id, pages=2, recent_pages=1, like_pages=1, per_page=20, s
                         "rating": r.get("rating"), "sort": sort})
         return d
 
-    for page in range(1, max(0, pages) + 1):
-        d = pull("rating_asc", page)
-        if page == 1:
-            summary = d.get("summary") or {}
-        if not (d.get("pagination") or {}).get("hasMore"):
-            break
-        time.sleep(sleep_s)
-    for page in range(1, max(0, recent_pages) + 1):
-        d = pull("recent", page)
-        if page == 1 and not summary:
-            summary = d.get("summary") or {}
-        if not (d.get("pagination") or {}).get("hasMore"):
-            break
-        time.sleep(sleep_s)
-    for page in range(1, max(0, like_pages) + 1):
-        d = pull("like", page)
-        if page == 1 and not summary:
-            summary = d.get("summary") or {}
-        if not (d.get("pagination") or {}).get("hasMore"):
-            break
-        time.sleep(sleep_s)
+    for sort, n in (("rating_asc", pages), ("recent", recent_pages), ("like", like_pages)):
+        for page in range(1, max(0, n) + 1):
+            d = pull(sort, page)
+            if page == 1 and not summary:
+                summary = d.get("summary") or {}
+            if not (d.get("pagination") or {}).get("hasMore"):
+                break
+            time.sleep(sleep_s)
     return out, summary
 
 
@@ -747,10 +787,12 @@ KAKAO_COMMENT_API = "https://bff-page.kakao.com/api/gateway/api/v8/store/communi
 NAVER_COMMENT_API = "https://series.naver.com/comment/api/community/"
 
 
-def _platform_req(url, headers=None, form_data=None, timeout=25, tries=3):
-    """跨平台评论接口的小请求器：form_data 非空 → POST form-urlencoded，否则 GET；返回解析后的 JSON。"""
+def _platform_req(url, headers=None, form_data=None, timeout=15, tries=2):
+    """跨平台评论接口的小请求器：form_data 非空 → POST form-urlencoded，否则 GET；返回解析后的 JSON。
+       走平台保险丝：该平台本轮已放弃就直接失败，不重试（原来是 3 次 × 25 秒，平台一卡整轮都拖死）。"""
     last = None
     for t in range(tries):
+        _plat_check(url)
         try:
             hdrs = {"User-Agent": UA, "Accept": "application/json", **(headers or {})}
             body = None
@@ -759,10 +801,13 @@ def _platform_req(url, headers=None, form_data=None, timeout=25, tries=3):
                 body = urllib.parse.urlencode({k: v for k, v in form_data.items() if v is not None}).encode("utf-8")
             req = urllib.request.Request(url, data=body, headers=hdrs, method=("POST" if body is not None else "GET"))
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.loads(r.read().decode("utf-8", "replace"))
+                j = json.loads(r.read().decode("utf-8", "replace"))
+            _plat_result(url, True)
+            return j
         except Exception as e:
             last = e
             time.sleep(1.0 + t * 1.0)
+    _plat_result(url, False, last)
     raise RuntimeError(f"请求失败 {url[:90]} → {last}")
 
 
@@ -828,11 +873,23 @@ def _naver_post_item(p):
             "replies": int(p.get("childPostCount") or 0), "title": "", "date": date, "uid": p.get("id")}
 
 
+_naver_detail_cache = {}
+
+
+def naver_detail_html(product_no):
+    """Naver 作品详情页。同一本一轮里要看 2~3 次（评分、评论区的 pageId、作者核查的分类），只抓一次缓存起来：
+       少发请求就少被 Naver 限流，每本也省 3 秒左右。"""
+    if product_no not in _naver_detail_cache:
+        _naver_detail_cache[product_no] = _plain_get_retry(
+            NAVER_DETAIL.format(no=product_no), headers={"Referer": "https://series.naver.com/"})
+    return _naver_detail_cache[product_no]
+
+
 def fetch_naver_comments(product_no, max_pages=1, with_replies=True, sleep_s=0.25):
     """抓 Naver Series 作品主页评论区（v2/posts，最新在前，cursor 翻页）。
        返回 (items, root_post_count)。item: {platform:'naver', sort:'newest', text, likes, dislikes, replies, date, uid, reply_texts?}"""
     detail_url = NAVER_DETAIL.format(no=product_no)
-    det = plain_get(detail_url, headers={"Referer": "https://series.naver.com/"})
+    det = naver_detail_html(product_no)
     m = re.search(r"groupId:\s*['\"](novel_\d+)['\"]\s*,\s*pageId:\s*['\"](novel_\d+)['\"]", det)
     if not m:
         raise RuntimeError("Naver 详情页里没找到评论区 pageId（WebtoonCommonComment）")
@@ -910,7 +967,7 @@ def fetch_kakao_rating(series_id):
 def fetch_naver_rating(product_no):
     """Naver Series 作品评分：详情页 div.score_area 里的 <em>9.9</em>（10 分制；页面不公开评分人数 → count=0，
        rules 里按 crossMaxWeight 封顶折算）。返回 {platform:'naver', avg, scale:10, count:0} 或 None。"""
-    det = plain_get(NAVER_DETAIL.format(no=product_no), headers={"Referer": "https://series.naver.com/"})
+    det = naver_detail_html(product_no)
     m = re.search(r'class="score_area"[\s\S]{0,400}?<em>\s*([\d.]+)\s*</em>', det)
     if not m:
         return None
@@ -923,25 +980,57 @@ def fetch_naver_rating(product_no):
     return {"platform": "naver", "avg": avg, "scale": 10, "count": 0}
 
 
+def dist_list(summary):
+    """评论接口 summary.buyerRatingDistribution → [1~5 星人数]；没有或格式不对返回 None。"""
+    dist = (summary or {}).get("buyerRatingDistribution")
+    try:
+        if isinstance(dist, list) and dist:
+            if isinstance(dist[0], dict):
+                m = {int(d.get("rating") or 0): int(d.get("count") or 0) for d in dist}
+                return [m.get(k, 0) for k in range(1, 6)]
+            if len(dist) == 5:
+                return [int(x or 0) for x in dist]
+    except Exception:
+        pass
+    return None
+
+
+def low_share(vals):
+    """[1~5 星人数] → 1~2 星占比(%)，没人评过返回 None。"""
+    tot = sum(vals)
+    return round((vals[0] + vals[1]) * 100 / tot, 1) if tot else None
+
+
+def _rating_count(book):
+    """榜单条目自带的评分人数（ratings 分布各档相加）。"""
+    try:
+        return sum(int(x.get("count") or 0) for x in (book.get("ratings") or []) if isinstance(x, dict))
+    except Exception:
+        return 0
+
+
+def rating_count(book):
+    """一本书的评分人数：榜单条目看 ratings 分布，详情接口看汇总 rating_agg。"""
+    return _rating_count(book) or int(((book.get("rating_agg") or {}).get("count")) or 0)
+
+
 def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh="", zh_src=""):
     bid = str(book.get("book_id"))
     cats = [c.get("name") for c in (book.get("categories") or []) if c.get("name")]
     cat_path = " > ".join([c for c in cats if c != "판타지 웹소설"]) or "판타지 웹소설"
     intro = book.get("introduction") or {}
     desc = (intro.get("description") or "").strip() if isinstance(intro, dict) else ""
-    dist = summary.get("buyerRatingDistribution")
+    vals = dist_list(summary)
     count, avg = dist_to_stats(book.get("ratings"))
     agg = book.get("rating_agg") or {}
     if not count and agg.get("count") and agg.get("score"):
         count, avg = int(agg["count"]), round(float(agg["score"]), 3)
-    if not count and dist:
-        count = sum(int(x or 0) for x in dist)
-        avg = round(sum((i + 1) * int(x or 0) for i, x in enumerate(dist)) / count, 3) if count else None
+    if not count and vals:
+        count = sum(vals)
+        avg = round(sum((i + 1) * n for i, n in enumerate(vals)) / count, 3)
     ratings = []
     if count and avg is not None:
-        ratings.append({"platform": "ridi", "avg": avg, "scale": 5, "count": count,
-                        "dist": ([int(x or 0) for x in dist] if isinstance(dist, list) and len(dist) == 5 else None),
-                        "primary": True})
+        ratings.append({"platform": "ridi", "avg": avg, "scale": 5, "count": count, "dist": vals, "primary": True})
     serial = book.get("serial") or {}
     authors = [a.get("name") for a in (book.get("authors") or []) if a.get("name")]
     author_ids = [str(a.get("author_id") or a.get("authorId")) for a in (book.get("authors") or [])
@@ -952,19 +1041,14 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
         "url": f"https://ridibooks.com/books/{bid}",
         "rank": rank,
         "title_ko": (serial.get("title") or book.get("title") or "").strip(),
-        "title_zh": "",
         "authors": authors,
         "author_ids": author_ids,
-        "publisher": (book.get("publisher") or {}).get("name", ""),
         "category": cat_path,
-        "categories": cats,
         "publish_date": str(book.get("publication_date") or "")[:10],
         "description": desc,
         "episodes": serial.get("total"),
         "completed": serial.get("completion"),
-        "is_set": bool(book.get("set")),
         "ratings": ratings,
-        "rating_summary": summary or None,
         "reviews": reviews,
         "alt_versions": alt_versions or [],
         # 审核页填写区要用：其它平台的同名作品（自动匹配）、预填的中文译名（manual = zh_hints.json，mt = 机器翻译）
@@ -974,14 +1058,6 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
         "title_zh_hint": zh or "",
         "hint_src": zh_src or "",
     }
-
-
-def _rating_count(book):
-    """榜单条目自带的评分人数（用来判断同组哪一版是「主版」）。"""
-    try:
-        return sum(int(x.get("count") or 0) for x in (book.get("ratings") or []) if isinstance(x, dict))
-    except Exception:
-        return 0
 
 
 def _version_rank(book, title):
@@ -1061,9 +1137,10 @@ def collect_candidates(a):
     # 重审：把档案里最近抓过的 N 本重新按完整候选走一遍（上一轮没审完 / 审核页过期时用，不算新候选）
     new_taken = len(picked)          # 榜单里挑出的新候选数（页面顶部「这页怎么来的」要显示）
     recheck_taken = 0
+    superseded = {}                  # 被并掉的档案书号 → 并到哪个书号（同一本书的两个版本 / 两条档案）
     if a.recheck > 0:
         arch = state.setdefault("archive", {})
-        re_picked = []
+        re_picked, re_by_key = [], {}
         for key, e in sorted(arch.items(), key=lambda kv: ((kv[1] or {}).get("date") or "", kv[0]), reverse=True):
             if len(re_picked) >= a.recheck:
                 break
@@ -1071,6 +1148,14 @@ def collect_candidates(a):
             bid = str(e.get("id") or key.split(":")[-1])
             if not bid or bid in known:
                 continue
+            # 同一本书在档案里可能有两个书号（不同版本各抓过一次）：只重审最近的一条，另一条并进来
+            wk = (base_title(e.get("title_ko")) or norm_title(e.get("title_ko")), norm_title((e.get("authors") or [""])[0]))
+            if wk in re_by_key:
+                if re_by_key[wk] != bid:
+                    superseded[bid] = re_by_key[wk]
+                    print(f"  · 重审跳过 {bid}：和档案里的 {re_by_key[wk]} 是同一本书（{e.get('title_ko')}），已并成一条")
+                continue
+            re_by_key[wk] = bid
             try:
                 b = book_from_detail(http_json(f"{API}/v2/books/{bid}"), bid, publish_date=e.get("publish_date") or "")
                 if not b["title"]:
@@ -1089,14 +1174,13 @@ def collect_candidates(a):
         picked += re_picked
 
     cands = []
-    extra_ids = []
     decisions = load_decisions(getattr(a, "decisions", "reviewed.json"))
     ridi_ed_cache = {}
     for i, e in enumerate(picked, 1):
         b, rk = e["b"], e["rank"]
         bid = e["id"]
         orig_bid = bid
-        # 同一作品常有 연재판(1화) / 单行本(1권) / 套装 多个版本：去作者作品里找同名作品，
+        # 同一作品常有 연재판(1화) / 单行본(1권) / 套装 多个版本：去作者作品里找同名作品，
         # 挑评分人数最多（评论最多）的那本当主版；不这样做会抓到评论最少的那版，没法判断。
         try:
             best_b, extra_alts = _ridi_best_edition(b, ridi_ed_cache)
@@ -1105,19 +1189,17 @@ def collect_candidates(a):
             best_b, extra_alts = None, []
         if best_b:
             new_id = str(best_b.get("book_id") or "")
-            new_rc = _rating_count(best_b) or int(((best_b.get("rating_agg") or {}).get("count")) or 0)
-            print(f"  » 主版本换成评论更多的一版：{b.get('title')} (#{orig_bid}, {_rating_count(b)} 人) → "
-                  f"{best_b.get('title')} (#{new_id}, {new_rc} 人)")
-            b = best_b
-            bid = new_id
+            print(f"  » 主版本换成评论更多的一版：{b.get('title')} (#{orig_bid}, {rating_count(b)} 人) → "
+                  f"{best_b.get('title')} (#{new_id}, {rating_count(best_b)} 人)")
+            b, bid = best_b, new_id
             e["id"] = new_id
             e["title"] = b.get("title") or e.get("title")
-            extra_ids.append(orig_bid)
+            superseded[orig_bid] = new_id   # 原版本书号也记成已抓过、旧档案条目并掉，免得下轮又出现
         if extra_alts:
             have = {str(x.get("url") or "") for x in (e.get("alts") or [])}
             e["alts"] = list(e.get("alts") or []) + [x for x in extra_alts if str(x.get("url") or "") not in have]
         # 评论：低分差评 40 条 + 最新 20 条；评分人数 <80 的书，低分评论多翻几页直到抓完
-        weak = _rating_count(b) < 80
+        weak = rating_count(b) < 80
         low_pages = max(a.review_pages, a.review_weak_pages) if weak else a.review_pages
         try:
             reviews, summary = fetch_reviews(bid, pages=low_pages, recent_pages=a.review_recent_pages,
@@ -1140,25 +1222,20 @@ def collect_candidates(a):
               + (f" | 另跳过同版 {len(e['alts'])} 个" if e["alts"] else ""))
         time.sleep(0.25)
 
-    # 跨平台同名匹配：每本去 Naver / KakaoPage 各搜一次；两个平台各自算失败，一个被限流不影响另一个；
-    # 同一平台连续失败 5 次（多半是被封了）就不再试，省得白白拖时间
-    dropped = set()
+    # 跨平台同名匹配：每本去 Naver / KakaoPage 各搜一次。两个平台各自走保险丝（plain_get 里记连续失败，
+    # 到上限整轮放弃），一个被限流不影响另一个
     if not a.no_cross:
-        streak = {}
         for i, c in enumerate(cands, 1):
             hits = []
             for name, fn in (("NaverSeries", match_naver), ("KakaoPage", match_kakao)):
-                if name in dropped:
+                if name in PLAT_DOWN:
                     continue
                 try:
                     hits += fn(c["title_ko"], c["authors"])
-                    streak[name] = 0
+                except PlatformDown:
+                    pass
                 except Exception as ex:
-                    streak[name] = streak.get(name, 0) + 1
                     print(f"  ! [{i}/{len(cands)}] {c['title_ko']} {name} 匹配失败（跳过）: {ex}")
-                    if streak[name] >= 5:
-                        dropped.add(name)
-                        print(f"  ! {name} 连续失败 {streak[name]} 次，本轮后面不再查它")
                 time.sleep(0.3)
             c["platform_hits"] = hits
             # 跨平台评分（口碑参考）：同名且作者对得上的小说，抓 Naver / KakaoPage 的作品评分加入 ratings
@@ -1203,6 +1280,10 @@ def collect_candidates(a):
                                 continue
                             like_items, tot = fetch_kakao_comments(mk.group(1), "like", max_pages=a.platform_pages)
                             latest_items, _ = fetch_kakao_comments(mk.group(1), "latest", max_pages=a.platform_pages)
+                            # 「最多赞」和「最新」两个榜单会重复：同一条评论只留一次（按 comment_uid），
+                            # 不然页面上会出现「28 条（全站 14 条）」这种对不上的数字，AI 评论包里也会重复
+                            seen_uid = {x.get("uid") for x in like_items}
+                            latest_items = [x for x in latest_items if x.get("uid") not in seen_uid]
                             pr["kakao"] = {"total": tot, "url": h.get("url"), "like": like_items, "latest": latest_items}
                             print(f"  · {c['title_ko']}：KakaoPage 评论 {len(like_items)}+{len(latest_items)} 条（全站 {tot} 条）")
                         elif h.get("platform") == "NaverSeries" and "naver" not in pr:
@@ -1218,12 +1299,17 @@ def collect_candidates(a):
                 if pr:
                     c["platform_reviews"] = pr
 
-    # 中文译名预填：人工 zh_hints.json 优先，没有的用机器翻译；都只是参考，审核时可改
+    # 中文译名预填：人工 zh_hints.json 优先（按书号或按书名写都行；换了版本书号变了，按书名写的还能用），
+    # 没有的用机器翻译；都只是参考，审核时可改
     hints = load_zh_hints(Path(__file__).resolve().parent)
-    need = sorted({c["title_ko"] for c in cands if c["title_ko"] and not hints.get(c["ridi_id"])})
+    by_title = {norm_title(k): v for k, v in hints.items() if not str(k).isdigit()}
+
+    def hint_of(c):
+        return hints.get(c["ridi_id"]) or by_title.get(norm_title(c["title_ko"]))
+    need = sorted({c["title_ko"] for c in cands if c["title_ko"] and not hint_of(c)})
     mt = auto_translate(need) if (need and not a.no_mt) else {}
     for c in cands:
-        h = hints.get(c["ridi_id"])
+        h = hint_of(c)
         if h:
             c["title_zh_hint"], c["hint_src"] = h, "manual"
         elif mt.get(c["title_ko"]):
@@ -1246,8 +1332,9 @@ def collect_candidates(a):
                    "count": a.count, "new_taken": new_taken, "recheck": a.recheck, "recheck_taken": recheck_taken},
         "candidates": cands,
         "new_ids": [c["ridi_id"] for c in cands],
-        "extra_ids": extra_ids,   # 被「换成评论更多版本」替换掉的原版本书号，也要记成已抓过，免得下轮又出现
-        "dropped_plats": sorted(dropped),   # 本轮被限流放弃的平台（作者历史核查也跳过它们）
+        "superseded": superseded,   # 被并掉的书号 → 并到哪个书号：这些书号要记成已抓过，旧档案条目并进新条目
+        "extra_ids": sorted(superseded),
+        "dropped_plats": sorted(PLAT_DOWN),   # 本轮被限流放弃的平台（作者历史核查也跳过它们）
     }
 
 
@@ -1258,7 +1345,7 @@ VERDICT_CLASS = {"待定": "v-wait", "优先收": "v-keep", "收": "v-keep", "�
 
 
 def esc(s):
-    return html.escape(str(s or ""), quote=True)
+    return html.escape(str("" if s is None else s), quote=True)
 
 
 def flat_evidence(s):
@@ -1286,18 +1373,26 @@ h1{font-size:22px;margin:0 0 6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px}
 .card.mark-del{border-color:#e3a5a5;background:#fff7f7}
 .card.mark-keep{border-color:#a9d6bb;background:#f5fbf7}
-/* 卡片头：序号 | 书名 + 元信息 | 右侧一列（评分 → Ridi 直达 + 保留 / 删除）。按钮放最上面，一进来就能点 */
-.head{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start}
+/* 卡片头：序号 | 书名 + 元信息 | 右侧一列（评分 → Ridi 直达 + 保留 / 删除）。按钮放最上面，一进来就能点。
+   右栏用 fit-content(62%) 封顶：以前是 auto + 不换行，评分文字一长就把书名那栏挤成一个字宽 */
+.head{display:grid;grid-template-columns:26px minmax(0,1fr) fit-content(62%);gap:10px;align-items:start}
+.head>*{min-width:0}
 .num{width:26px;height:26px;border-radius:50%;background:#e8edf4;color:#42526e;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
 .tko{font-size:17px;font-weight:700;line-height:1.45}
 .sub{color:var(--sub);font-size:13px;margin-top:2px}
 .id{font-weight:400;color:#8a97a6;font-size:12px;margin-left:4px}
-.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 8px;margin:3px 0 0 6px;vertical-align:2px}
 .v-wait{background:#fff1d6;color:#8a5a00}
 .v-keep{background:#e6f6ec;color:#1b6b41}
 .v-drop{background:#fdecec;color:#b3261e}
-.hs{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px}
-.stats{font-size:13px;color:#334;white-space:nowrap}
+.hs{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px;min-width:0;max-width:100%}
+.stats{font-size:13px;color:#334;white-space:normal;text-align:right;max-width:100%}
+/* 跨平台评分单独一行放在书名下面，不塞在右栏里（塞进去会把书名挤扁） */
+.xplat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12.5px;color:var(--sub);margin:8px 0 0 36px}
+.xplat .k{color:#8a97a6}
+.xp{display:inline-flex;align-items:baseline;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff;color:#334;max-width:100%}
+.xp b{color:var(--txt)}
+.xp i{font-style:normal;color:#8a97a6;font-size:12px}
 .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 a.go{color:var(--blue);text-decoration:none;font-weight:600;font-size:13px;background:#eef4ff;border:1px solid #cbdcff;border-radius:7px;padding:6px 11px;white-space:nowrap}
 a.go.alt{color:#42526e;background:#f3f4f6;border-color:#d8dde3;font-weight:500}
@@ -1342,11 +1437,41 @@ details.evd .ev{margin-top:6px}
 .fopt .sub{color:#8a97a6;font-size:12px}
 .fopt a.lk{color:var(--blue);text-decoration:none;font-weight:700}
 .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+/* 手机端：下载下来的 review.html 直接用手机浏览器打开也要能看。
+   文字再长都只在卡片内换行，不往外挤（overflow-wrap + min-width:0） */
+.tko,.sub,.stats,.why,.ev,.ah,.ai-note,.xplat,.xp,.fopt,.witem,.aibox,.badge{overflow-wrap:anywhere;word-break:break-word}
 @media (max-width:820px){
-.head{grid-template-columns:26px minmax(0,1fr)}
-.hs{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start}
-.frow,.zhrow{grid-template-columns:4.6em minmax(0,1fr)}
+body{padding-bottom:156px;font-size:14.5px}
+.wrap{padding:12px 10px 8px}
+h1{font-size:20px}
+.lead,.tip{font-size:13px}
+.card{padding:10px 10px 8px}
+.head{grid-template-columns:24px minmax(0,1fr);gap:8px}
+.num{width:24px;height:24px}
+.tko{font-size:16px}
+.badge{margin:2px 0 0 4px;font-size:11.5px}
+.hs{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;padding-top:0}
+.stats{text-align:left}
+.acts{justify-content:flex-start}
+a.go{padding:8px 12px}
+.btn{padding:8px 14px}
+.xplat{margin-left:0}
+.foot{margin-top:8px}
+.foot .decide{display:flex;width:100%;gap:8px}
+.foot .btn{flex:1;padding:11px 0;font-size:15px}
+.frow,.zhrow{grid-template-columns:4.2em minmax(0,1fr);gap:6px 8px}
 .frow .manual-links,.frow .manual-deriv,.zhrow .note{grid-column:2}
+.fopt{border-radius:12px;padding:5px 10px 5px 8px;flex-wrap:wrap}
+.fopt .sub{white-space:normal}
+.airow textarea,.aiin{font-size:12px}
+.bar{padding:8px 10px}
+.bar .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar .in>span{grid-column:1 / -1}
+#ids{max-width:100%;white-space:normal}
+#ids:empty{display:none}
+.bar button{padding:10px 6px;font-size:14px;line-height:1.3;white-space:normal;min-height:44px}
+#clr{margin-left:0}
+.chip{padding:5px 11px}
 }
 .bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 14px;font-size:14px;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
 .bar .in{max-width:1000px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -1499,11 +1624,7 @@ SCRIPT = r"""
   document.getElementById('copy').addEventListener('click', function(){
     var ids=mainCards.filter(function(c){return st[c.dataset.id]==='del';}).map(function(c){return c.dataset.id;});
     if(!ids.length){ alert('还没有标删除的书'); return; }
-    var txt='删除：'+ids.join(', '), btn=this;
-    function done(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制删除名单';},1500); }
-    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done,function(){
-      var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}); }
-    else{ var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done(); }
+    copyText('删除：'+ids.join(', '), this);
   });
   var chips=[].slice.call(document.querySelectorAll('.chip'));
   chips.forEach(function(ch){ ch.addEventListener('click', function(){
@@ -1525,8 +1646,8 @@ SCRIPT = r"""
   var LIB=JSON.parse(document.getElementById('lib-json').textContent);
   var CANDS={}; JSON.parse(document.getElementById('cand-json').textContent).forEach(function(c){ CANDS[c.id]=c; });
   var DEC={}; try{ DEC=JSON.parse(document.getElementById('dec-json').textContent||'{}')||{}; }catch(e){ DEC={}; }
-  function dl(name, text){
-    var blob=new Blob([text],{type:'application/json;charset=utf-8'});
+  function dl(name, text, type){
+    var blob=new Blob([text],{type:type||'application/json;charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
@@ -1724,11 +1845,7 @@ SCRIPT = r"""
     var dlAll=document.getElementById('ai-dlall');
     if(dlAll){ dlAll.addEventListener('click', function(){
       if(!packIds.length){ alert('本页没有可分析的候选'); return; }
-      var txt=allBatchesText();
-      var blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
-      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='评论分析包_'+packIds.length+'本_'+batches.length+'批.txt';
-      document.body.appendChild(a); a.click();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      dl('评论分析包_'+packIds.length+'本_'+batches.length+'批.txt', allBatchesText(), 'text/plain;charset=utf-8');
     }); }
   }
   [].slice.call(document.querySelectorAll('.ai-copy')).forEach(function(btn){
@@ -1806,20 +1923,8 @@ def summary_stats(summary):
         avg = round(float(avg), 2) if avg is not None else None
     except Exception:
         avg = None
-    dist = s.get("buyerRatingDistribution")
-    low = None
-    if isinstance(dist, list) and dist:
-        try:
-            if isinstance(dist[0], dict):
-                m = {int(d.get("rating") or 0): int(d.get("count") or 0) for d in dist}
-                vals = [m.get(k, 0) for k in range(1, 6)]
-            else:
-                vals = [int(x or 0) for x in dist[:5]]
-            tot = sum(vals)
-            if tot:
-                low = round((vals[0] + vals[1]) * 100 / tot, 1)
-        except Exception:
-            low = None
+    vals = dist_list(s)
+    low = low_share(vals) if vals else None
     if cnt == 0 and low is None:
         return None
     return {"n": cnt, "avg": avg, "low": low}
@@ -1835,7 +1940,7 @@ def archive_candidates(state, cands, items):
             continue
         q = next((x for x in (c.get("ratings") or []) if isinstance(x, dict) and (x.get("platform") or "ridi") == "ridi"), None) or {}
         arch["ridi:" + rid] = {
-            "platform": "ridi", "id": rid,
+            "id": rid,
             "title_ko": c.get("title_ko", ""),
             "authors": c.get("authors") or [],
             "url": c.get("url", ""),
@@ -1845,10 +1950,10 @@ def archive_candidates(state, cands, items):
             "date": today,
             "verdict": s.get("verdict", ""),
             "rating": ({"avg": q.get("avg"), "count": q.get("count")} if q.get("count") else None),
-            # 记住这一轮查到的东西：其它平台的同名作品、预填的中文译名、作者历史作品（回收站里再看到它时不用重查）
+            # 记住这一轮查到的东西：其它平台的同名作品、预填的中文译名、作者历史里被标记的作品（回收站里再看到它时不用重查）
             "hits": c.get("platform_hits") or [],
             "zh": c.get("title_zh_hint") or "",
-            "author": c.get("author_history") or None,
+            "author": compact_author(c.get("author_history")),
         }
     return len(arch)
 
@@ -1868,46 +1973,32 @@ def load_decisions(path):
         return {}
 
 
-def pending_list(state, lib, current_ids, decisions=None):
-    """搁置区（和回收站分开）：档案里抓过、不在书库、本轮也没出现，且你没点过删除（没标/待定/忽略）的书。
-       不算删除、不进回收站；想看/想收随时点「保留」加回书库，或用 recheck 重抓（带最新评论）。"""
-    dec = decisions or {}
+def archive_lists(state, lib, current_ids, decisions=None):
+    """档案里抓过、不在书库、本轮也没出现的书 → (回收站, 搁置区)。
+       回收站：reviewed.json 里 state == 'del'（你点过删除）的；搁置区：其余没点保留也没点删除的（pending / 没记录）。
+       搁置不算删除、不进回收站；想看 / 想收随时点「保留」加回书库，或用 recheck 重抓（带最新评论）。"""
     lib_ids, lib_titles, lib_bases = books_index(lib)
     cur = set(str(x) for x in (current_ids or []))
-    out = []
-    for key, e in (state.get("archive") or {}).items():
-        rid = str(e.get("id") or key.split(":")[-1])
-        if not rid or rid in lib_ids or rid in cur:
-            continue
-        if dec.get(rid) in ("del", "keep"):
-            continue
-        t = e.get("title_ko") or ""
-        if norm_title(t) in lib_titles or base_title(t) in lib_bases:
-            continue
-        out.append(e)
-    out.sort(key=lambda e: (e.get("date") or "", str(e.get("id") or "")), reverse=True)
-    return out
-
-
-def recycle_list(state, lib, current_ids, decisions=None):
-    """回收站：只收「你点过删除」的书（reviewed.json 里 state == 'del'），且现在不在书库、也不是本轮候选。
-       既没点保留也没点删除的（pending/没记录）不算删除，不进回收站（档案仍在 seen_ids.json 里，不会丢）。"""
     dec = decisions or {}
-    lib_ids, lib_titles, lib_bases = books_index(lib)
-    cur = set(str(x) for x in (current_ids or []))
-    out = []
+    recycle, pending = [], []
     for key, e in (state.get("archive") or {}).items():
-        rid = str(e.get("id") or key.split(":")[-1])
+        rid = str((e or {}).get("id") or key.split(":")[-1])
         if not rid or rid in lib_ids or rid in cur:
             continue
-        if dec.get(rid) != "del":
-            continue
-        t = e.get("title_ko") or ""
+        t = (e or {}).get("title_ko") or ""
         if norm_title(t) in lib_titles or base_title(t) in lib_bases:
             continue
-        out.append(e)
-    out.sort(key=lambda e: (e.get("date") or "", str(e.get("id") or "")), reverse=True)
-    return out
+        d = dec.get(rid)
+        if d == "del":
+            recycle.append(e)
+        elif d != "keep":
+            pending.append(e)
+
+    def order(e):
+        return ((e or {}).get("date") or "", str((e or {}).get("id") or ""))
+    recycle.sort(key=order, reverse=True)
+    pending.sort(key=order, reverse=True)
+    return recycle, pending
 
 
 def watch_scan(a, state, lib, batch=10, sleep_s=0.3):
@@ -2097,11 +2188,16 @@ def author_history_html(ah, s=None):
         if rest:
             rest_html = (f'<details class="ahd"><summary>作者其他作品（不算命中）{len(rest)} 部</summary><div class="ahw">'
                          + "".join(f"<span>{wlink(w)}</span>" for w in rest[:10]) + "</div></details>")
+        elif ah.get("others"):
+            rest_html = f'<div class="tag">另有 {int(ah["others"])} 部作品未命中</div>'
         return (f'<div class="ah {key}"><b>{head}</b><div class="ahw">'
                 + "".join(f"<span>{wlink(w)}</span>" for w in bad[:8]) + "</div>" + note + rest_html + "</div>")
     if works:
         return (f'<details class="ahd"><summary>作者其他作品 {len(works)} 部（自动搜：未见言情 / 19+）</summary>'
                 '<div class="ahw">' + "".join(f"<span>{wlink(w)}</span>" for w in works[:12]) + "</div></details>")
+    if ah.get("others"):
+        return (f'<div class="sub" style="font-size:12.5px;margin:0 0 8px">作者其他作品 {int(ah["others"])} 部'
+                '（自动搜：未见言情 / 19+）</div>')
     return ""
 
 
@@ -2174,6 +2270,7 @@ def recycle_card_html(i, e, deriv_options=()):
         <div class="decide"><button class="btn keep" data-v="keep">保留（加回书库）</button></div></div>
     </div>
   </div>
+  {author_history_html(e.get("author"))}
   <div class="form">{zh_row_html()}{rows}</div>
 </article>"""
 
@@ -2241,10 +2338,8 @@ def card_html(i, c, s, deriv_options=()):
         meta_bits.append(f'榜单第 {c["rank"]} 名')
 
     if rating.get("count"):
-        low = ""
-        dist = rating.get("dist")
-        if dist and sum(dist):
-            low = f'，1~2 星占比 {round((dist[0] + dist[1]) * 100 / sum(dist), 1)}%'
+        share = low_share(rating.get("dist") or [])
+        low = f'，1~2 星占比 {share}%' if share is not None else ""
         main_stats = (f'Ridi 评分 <b>{rating["avg"]:.2f}</b> / 5（{rating["count"]} 人{low}）'
                       + (f'；贝叶斯修正后 <b>{sig["shrunk"]}</b>' if sig.get("shrunk") is not None else ""))
     else:
@@ -2255,9 +2350,10 @@ def card_html(i, c, s, deriv_options=()):
             continue
         nm = {"kakao": "KakaoPage", "naver": "Naver Series"}.get(rt.get("platform"), rt.get("platform"))
         cnt = f"（{esc(rt.get('count'))} 人）" if rt.get("count") else ""
-        plat_bits.append(f'{esc(nm)} <b>{esc(rt["avg"])}</b>/{esc(rt.get("scale", 5))}{cnt}')
-    plat_txt = (" · 跨平台（折算计入口碑）：" + " · ".join(plat_bits)) if plat_bits else ""
-    stats = f'<div class="stats">{main_stats}{plat_txt}</div>'
+        plat_bits.append(f'<span class="xp">{esc(nm)} <b>{esc(rt["avg"])}</b>/{esc(rt.get("scale", 5))}<i>{cnt}</i></span>')
+    # 跨平台评分单独一行放在书名下面；塞进右栏的话文字太长，会把书名挤成一个字宽
+    plat_html = ('<div class="xplat"><span class="k">跨平台评分（折算计入口碑）</span>' + "".join(plat_bits) + "</div>") if plat_bits else ""
+    stats = f'<div class="stats">{main_stats}</div>'
 
     old_flag = ' <span class="badge v-wait">老书/修订版</span>' if sig.get("old_reissue") else ""
     if c.get("prev_verdict"):
@@ -2316,6 +2412,7 @@ def card_html(i, c, s, deriv_options=()):
     </div>
   </div>
   {alt_html}
+  {plat_html}
   <div class="why"><b>为什么是这个判定：</b>{esc(s.get('reason'))}</div>
   {ah_html}
   {ev_html}
@@ -2373,18 +2470,11 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
   <div class="recycle-list">{pc}</div>
 </details>"""
     # 导出用的候选精简数据（给审核页里的 JS 生成新书条目；回收站 / 搁置区里的书也在内）
-    cand_payload = [{
-        "id": c.get("ridi_id") or c.get("id"), "title_ko": c.get("title_ko", ""),
-        "completed": bool(c.get("completed")), "url": c.get("url", ""),
-        "platforms": c.get("platforms") or ["RidiBooks"],
-        "urls": c.get("urls") or ([c.get("url")] if c.get("url") else []),
-    } for c in cands]
+    cand_payload = [{"id": c.get("ridi_id") or c.get("id"), "title_ko": c.get("title_ko", ""),
+                     "completed": bool(c.get("completed")), "url": c.get("url", "")} for c in cands]
     for e in list(recycle) + list(pending):
-        rid = str(e.get("id") or "")
-        u = e.get("url") or ""
-        cand_payload.append({"id": rid, "title_ko": e.get("title_ko", ""),
-                             "completed": bool(e.get("completed")), "url": u,
-                             "platforms": ["RidiBooks"], "urls": ([u] if u else [])})
+        rid, u = str(e.get("id") or ""), e.get("url") or ""
+        cand_payload.append({"id": rid, "title_ko": e.get("title_ko", ""), "completed": bool(e.get("completed")), "url": u})
     def embed(obj):
         # 嵌进 <script type="application/json">：把 < 整个转义成 JSON 转义，
         # 既杜绝 </script> 截断，也杜绝 <!--<script 把后面的真脚本吞进数据块
@@ -2584,11 +2674,13 @@ def main():
     state = load_state(a.seen)
     have = set(state["ids"])
     state["ids"] = list(state["ids"]) + [i for i in (src["new_ids"] + (src.get("extra_ids") or [])) if i not in have]
+    # 同一本书的两个书号并成一条：被并掉的旧档案条目删掉，只留这一轮审的那个
+    for old_id in (src.get("superseded") or {}):
+        state["archive"].pop("ridi:" + str(old_id), None)
     archive_candidates(state, src["candidates"], screened.get("items", []))
     cur_ids = [c.get("ridi_id") for c in src["candidates"]]
     decisions = load_decisions(a.decisions)   # 只采信 reviewed.json 里点过删除的；没有文件也不影响
-    recycle = recycle_list(state, lib, cur_ids, decisions)
-    pending = pending_list(state, lib, cur_ids, decisions)
+    recycle, pending = archive_lists(state, lib, cur_ids, decisions)
     watch_info = None
     if a.watch_batch > 0:
         try:
