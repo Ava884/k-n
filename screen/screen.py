@@ -1464,14 +1464,7 @@ a.go{padding:8px 12px}
 .fopt{border-radius:12px;padding:5px 10px 5px 8px;flex-wrap:wrap}
 .fopt .sub{white-space:normal}
 .airow textarea,.aiin{font-size:12px}
-body{padding-bottom:calc(var(--barh,156px) + 14px)}
-.bar{padding:8px 10px}
-.bar .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bar .in>span{grid-column:1 / -1}
-#ids{max-width:100%;white-space:normal}
-#ids:empty{display:none}
-.bar button{padding:10px 6px;font-size:14px;line-height:1.3;white-space:normal;min-height:44px}
-#clr{margin-left:0}
+body{padding-bottom:calc(var(--barh,70px) + 14px)}
 .chip{padding:5px 11px}
 }
 .bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 14px;font-size:14px;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
@@ -1484,6 +1477,25 @@ body{padding-bottom:calc(var(--barh,156px) + 14px)}
 #clr{background:transparent;color:#f3b3b3;border:1px solid #6b3a3a;margin-left:auto}
 #clr:hover{background:#3a1f1f}
 #ids{color:#ffd68a;font-family:Consolas,monospace;font-size:12.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 手机（放在基础规则后面，同样的选择器后面赢）：工具栏压成一行 —— 「已标删除 N 本」+ 四个短标签按钮
+   （长标签用 font-size:0 藏起来、::after 显示短的，复制后的「已复制 ✓」也靠 .copied 换），删除名单有内容时另起一行，
+   没有就不占位。原来两列大按钮要占 170~205px，现在 60px 左右 */
+@media (max-width:820px){
+.bar{padding:8px 10px}
+.bar .in{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.bar .in>span:first-child{flex:0 0 auto;font-size:13px;white-space:nowrap}
+.bar .lm{display:none}
+#ids{flex:0 0 100%;order:9;max-width:100%;white-space:normal;font-size:12px;line-height:1.4}
+#ids:empty{display:none}
+.bar button{flex:1 1 0;min-width:0;margin:0;padding:9px 2px;font-size:0;line-height:1.3;white-space:nowrap;min-height:40px}
+.bar button::after{font-size:13px}
+#bulkkeep::after{content:"全保留"}
+#export::after{content:"导出书库"}
+#copy::after{content:"复制名单"}
+#clr::after{content:"清空标记"}
+#copy.copied::after{content:"已复制 ✓"}
+#clr{margin-left:0}
+}
 .watchbox{background:#f4f7fb;border:1px solid #d5e0ef;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13.5px}
 .watchbox summary{cursor:pointer;font-weight:600;color:#2f4a6b}
 .watchbox summary .sub{font-weight:400;display:inline;margin-left:6px}
@@ -1515,12 +1527,22 @@ details.ahd a{color:#334;text-decoration:underline}
 @supports (height:100dvh){.aibox{max-height:calc(100dvh - var(--barh,56px) - 24px)}}
 .aibox[open]{width:min(780px,calc(100% - 32px))}
 .aibox:not([open]){width:auto;max-width:calc(100% - 32px)}
-.aibox summary{cursor:pointer;font-weight:600;color:#4a3b8c}
-.aibox summary .sub{font-weight:400;display:inline;margin-left:6px;color:#6b6490}
+/* 标题栏：▸/▾ 箭头 + 标题 + 一句提示 + 右边一个明显的「收起 ✕」（只在展开时出现；手机上尤其需要，光靠点标题不够直观） */
+.aibox summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:#4a3b8c;list-style:none}
+.aibox summary::-webkit-details-marker{display:none}
+.aibox summary::before{content:"▶";font-size:10px;color:#8a80c0;flex:0 0 auto}
+.aibox[open] summary::before{content:"▼"}
+.aibox summary .sub{flex:1 1 auto;min-width:0;font-weight:400;color:#6b6490;overflow-wrap:anywhere}
+.aix{display:none;flex:0 0 auto;margin-left:auto;padding:4px 12px;border:1px solid #c9c0ea;border-radius:999px;background:#fff;color:#4a3b8c;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
+.aibox[open] .aix{display:inline-block}
+.aix:hover{background:#efeafb}
 .aibody{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-width:100%}
 .aibody>div.sub,.aihelp .sub{color:#6b6490;line-height:1.5}
 .aihelp{font-weight:400;color:#6b6490}
-.aihelp>summary{cursor:pointer;user-select:none;font-size:12.5px}
+.aihelp>summary{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-size:12.5px;list-style:none}
+.aihelp>summary::-webkit-details-marker{display:none}
+.aihelp>summary::before{content:"▶";font-size:9px;color:#9a92c4}
+.aihelp[open]>summary::before{content:"▼"}
 .aihelp>summary:hover{color:#4a3b8c}
 .aihelp .sub{margin-top:6px}
 .aibatch{background:#fff;border:1px solid #e3def2;border-radius:8px;padding:8px 10px}
@@ -1543,9 +1565,11 @@ details.ahd a{color:#334;text-decoration:underline}
 .aibox[open]{width:calc(100% - 16px)}
 .aibox:not([open]){max-width:calc(100% - 16px)}
 .aibox summary .sub{display:none}
+.aix{padding:7px 14px;font-size:13px}
 .aibatch .cap{flex-wrap:wrap;gap:6px}
 .aibatch .cl,.aibatch textarea{display:none}
-.aiin{min-height:64px}
+.aiin{min-height:56px}
+.airow{gap:6px}
 }
 .ai-note b{color:#12457a}
 .ai-note .ev{display:block;margin-top:3px;background:transparent;border:0;padding:0;color:#3b5574}
@@ -1827,7 +1851,7 @@ SCRIPT = r"""
   function batchText(list){ return AI_PROMPT+'\n\n下面共 '+list.length+' 本书，请按 id 逐本判断，把全部结果放在同一个 JSON 数组里返回。\n\n'+list.map(bookSection).join('\n\n'); }
   function fallbackCopy(txt){ var t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.left='-9999px'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(e){} t.remove(); }
   function copyText(txt, btn){
-    function ok(){ if(btn){ var old=btn.dataset.lbl||btn.textContent; btn.dataset.lbl=old; btn.textContent='已复制 ✓'; setTimeout(function(){ btn.textContent=old; },1500); } }
+    function ok(){ if(btn){ var old=btn.dataset.lbl||btn.textContent; btn.dataset.lbl=old; btn.textContent='已复制 ✓'; if(btn.classList&&btn.classList.add) btn.classList.add('copied'); setTimeout(function(){ btn.textContent=old; if(btn.classList&&btn.classList.remove) btn.classList.remove('copied'); },1500); } }
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(ok, function(){ fallbackCopy(txt); ok(); }); }
     else { fallbackCopy(txt); ok(); }
   }
@@ -1872,7 +1896,7 @@ SCRIPT = r"""
     batches.forEach(function(ids, idx){
       var txt=batchText(ids.map(function(id){ return PACKS[id]; })), sent=isSent(ids); if(sent) nSent++;
       var head=batchHead(ids, idx, txt);
-      html+='<div class="aibatch"><div class="cap"><span'+(sent?' class="done"':'')+'>'+(sent?'✓ 已复制过 · ':'')+escHtml(head)+'</span>'
+      html+='<div class="aibatch"><div class="cap"><span'+(sent?' class="done"':'')+'>'+(sent?'✓ ':'')+escHtml(head)+'</span>'
         +'<button type="button" class="btn mini ai-bcopy" data-bi="'+idx+'">'+(sent?'再复制一次':'复制本批')+'</button></div>'
         +'<div class="cl">'+escHtml(ids.map(function(id){ return PACKS[id].title; }).join('、'))+'</div>'
         +'<textarea class="aipack" readonly>'+escHtml(txt)+'</textarea></div>';
@@ -1885,7 +1909,7 @@ SCRIPT = r"""
         copyText(batchText(ids.map(function(id){ return PACKS[id]; })), btn);
         // 不整个重画（重画会把正文框的高度 / 滚动位置重置），只把这一批的标题、按钮和上面的计数改过来
         var span=btn.previousElementSibling;
-        if(span&&!span.classList.contains('done')){ span.classList.add('done'); span.textContent='✓ 已复制过 · '+span.textContent; }
+        if(span&&!span.classList.contains('done')){ span.classList.add('done'); span.textContent='✓ '+span.textContent; }
         setTimeout(function(){ btn.textContent='再复制一次'; },1600);
         var info=document.getElementById('ai-binfo'); if(info){ info.textContent=info.dataset.base+(sentCount()?(' · 已复制 '+sentCount()+' 批'):''); }
       });
@@ -2579,13 +2603,13 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
     if packs:
         # 悬浮窗（.aibox 固定在底部工具栏上方）：收起只剩一条标题；点开后从上到下是 用法 → 每批 → 各批评论包 → 粘贴框 → 解析
         ai_box_html = f'''<details class="aibox" id="aibox">
-  <summary>AI 评论分析 <span class="sub">{len(packs)} 本评论包 · 复制 → 发给模型 → 粘回解析</span></summary>
+  <summary>AI 评论分析 <span class="sub">{len(packs)} 本评论包 · 复制 → 发给模型 → 粘回解析</span><span class="aix" title="收起来，只剩右下角一条">收起 ✕</span></summary>
   <div class="aibody">
-    <details class="aihelp"><summary>怎么用 · 为什么回复会被截断（点开看）</summary><div class="sub">半自动、可选：只显示建议，不改判定、不影响导出。① 下面「每批」填几本，就按几本一批分开，<b>每批旁边各有一个「复制本批」</b>——比如 30 本填 10 就是 3 批，分 3 次发；卡片上的「复制评论包」只发一本（含被规则剔除的评论也能发）。② 粘到任意免费网页模型（智谱 / 通义 / DeepSeek / Kimi 等）发送。③ 把模型回复整段粘到最下面的框里，点「解析并标记」，建议会显示在对应卡片上。复制过的批次会一直标着 ✓，关掉页面再打开也还在。<br>每批别贪多：免费模型一次能输出的字数有限，一批太多回复会被截断（开着「深度思考」的更容易断），5~10 本一批最稳。回复被截断时，页面会把写完整的几本先解析进来。</div></details>
-    <div class="airow"><label class="sub">每批 <input id="ai-bsize" type="number" min="1" max="100" value="10" style="width:58px;padding:2px 6px;border:1px solid #c9c0ea;border-radius:5px"> 本</label><button type="button" class="btn mini" id="ai-dlall">一键下载全部分批 .txt</button><span class="sub" id="ai-binfo"></span></div>
+    <details class="aihelp"><summary>用法说明</summary><div class="sub">半自动、可选：只显示建议，不改判定、不影响导出。① 下面「每批」填几本，就按几本一批分开，<b>每批旁边各有一个「复制本批」</b>——比如 30 本填 10 就是 3 批，分 3 次发；卡片上的「复制评论包」只发一本（含被规则剔除的评论也能发）。② 粘到任意免费网页模型（智谱 / 通义 / DeepSeek / Kimi 等）发送。③ 把模型回复整段粘到最下面的框里，点「解析并标记」，建议会显示在对应卡片上。复制过的批次会一直标着 ✓，关掉页面再打开也还在。<br>每批别贪多：免费模型一次能输出的字数有限，一批太多回复会被截断（开着「深度思考」的更容易断），5~10 本一批最稳。回复被截断时，页面会把写完整的几本先解析进来。</div></details>
+    <div class="airow"><label class="sub">每批 <input id="ai-bsize" type="number" min="1" max="100" value="10" style="width:58px;padding:2px 6px;border:1px solid #c9c0ea;border-radius:5px"> 本</label><button type="button" class="btn mini" id="ai-dlall">下载全部分批 .txt</button><span class="sub" id="ai-binfo"></span></div>
     <div id="aibatches"></div>
-    <textarea id="ai-in" class="aiin" placeholder="把免费网页模型的回复整段粘贴到这里（JSON 数组；模型多说了几句也没关系，会尽量从里面抠出 JSON）"></textarea>
-    <div class="airow"><button type="button" class="btn mini" id="ai-parse">解析并标记</button><button type="button" class="btn mini" id="ai-clearin" title="只清空上面这个粘贴框的内容">清空输入框</button><button type="button" class="btn mini" id="ai-clear" title="清掉已经解析到卡片上的 AI 建议，并清掉各批的 ✓ 已复制标记（不会清空输入框）">清空 AI 结果（卡片建议）</button><span id="aistat"></span></div>
+    <textarea id="ai-in" class="aiin" placeholder="模型的回复整段粘到这里（多说几句也没关系）"></textarea>
+    <div class="airow"><button type="button" class="btn mini" id="ai-parse">解析并标记</button><button type="button" class="btn mini" id="ai-clearin" title="只清空上面这个粘贴框的内容">清空输入框</button><button type="button" class="btn mini" id="ai-clear" title="清掉已经解析到卡片上的 AI 建议，并清掉各批的 ✓ 已复制标记（不会清空输入框）">清空卡片建议</button><span id="aistat"></span></div>
   </div>
 </details>'''
     empty_tip = ('' if rows else
@@ -2646,12 +2670,12 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
 {recycle_html}
 </div>
 <div class="bar"><div class="in">
-  <span>已标删除 <b id="cnt">0</b> 本</span>
+  <span>已<span class="lm">标</span>删除 <b id="cnt">0</b> 本</span>
   <span id="ids"></span>
-  <button id="bulkkeep">批量保留「收/优先收」</button>
-  <button id="export">导出书库（books.json + books.js）</button>
-  <button id="copy">复制删除名单</button>
-  <button id="clr">清空标记</button>
+  <button id="bulkkeep" title="把所有「收 / 优先收」的书一次标成保留">批量保留「收/优先收」</button>
+  <button id="export" title="下载 3 个文件：books.json、books.js、reviewed.json，一起传到仓库根目录">导出书库（3 个文件）</button>
+  <button id="copy" title="复制「删除：书号, 书号」，不想自己传文件就把这个发出来">复制删除名单</button>
+  <button id="clr" title="一键抹掉本页所有保留 / 删除标记">清空标记</button>
 </div></div>
 <script id="lib-json" type="application/json">{lib_json}</script>
 <script id="cand-json" type="application/json">{cand_json}</script>
