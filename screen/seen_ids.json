@@ -1,5 +1,5 @@
 {
-"updated_at": "2026-12-29",
+"updated_at": "2026-12-30",
 "ids": [
 "6056000001",
 "425671773",
@@ -201,7 +201,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 4.3,
@@ -299,7 +299,7 @@
 "completed": true,
 "episodes": 201,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 5.0,
@@ -376,7 +376,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 2.0,
@@ -463,7 +463,7 @@
 "completed": true,
 "episodes": 300,
 "publish_date": "2025-12-01",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 4.9,
@@ -513,7 +513,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-09",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 3.9,
@@ -720,7 +720,7 @@
 "completed": true,
 "episodes": 200,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 4.0,
@@ -767,7 +767,7 @@
 "completed": true,
 "episodes": 204,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 3.7,
@@ -814,7 +814,7 @@
 "completed": true,
 "episodes": 545,
 "publish_date": "2026-12-02",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 4.8,
@@ -845,7 +845,7 @@
 "completed": true,
 "episodes": 150,
 "publish_date": "2026-12-09",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 4.5,
@@ -882,7 +882,7 @@
 "completed": true,
 "episodes": 230,
 "publish_date": "2026-08-25",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 3.8,
@@ -933,7 +933,7 @@
 "completed": true,
 "episodes": 150,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 3.5,
@@ -970,7 +970,7 @@
 "completed": true,
 "episodes": 440,
 "publish_date": "2026-10-03",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 4.7,
@@ -1845,7 +1845,7 @@
 "completed": true,
 "episodes": 204,
 "publish_date": "2026-12-09",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 4.5,
@@ -1933,7 +1933,7 @@
 "completed": true,
 "episodes": 330,
 "publish_date": "2025-05-07",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 4.9,
@@ -2051,7 +2051,7 @@
 "completed": true,
 "episodes": 205,
 "publish_date": "2026-08-25",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "收",
 "rating": {
 "avg": 4.3,
@@ -2079,7 +2079,7 @@
 "amatch": true
 }
 ],
-"zh": "当我意识到自己有感知危机的能力时，钱就变得疯狂了。",
+"zh": "当我了解到危机检测能力时，钱就疯了。",
 "author": {
 "level": "clean",
 "red": 0,
@@ -2206,8 +2206,8 @@
 "completed": true,
 "episodes": 445,
 "publish_date": "2026-07-22",
-"date": "2026-12-29",
-"verdict": "收",
+"date": "2026-12-30",
+"verdict": "待定",
 "rating": {
 "avg": 4.7,
 "count": 19
@@ -2244,7 +2244,7 @@
 "amatch": true
 }
 ],
-"zh": "在仙侠游戏中开发状态栏",
+"zh": "在 Seonhyup 中开发状态窗口",
 "author": {
 "level": "clean",
 "red": 0,
@@ -2310,7 +2310,7 @@
 "completed": true,
 "episodes": 206,
 "publish_date": "2026-02-13",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "剔除",
 "rating": {
 "avg": 4.3,
@@ -2422,7 +2422,7 @@
 "completed": true,
 "episodes": 201,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 3.0,
@@ -2708,7 +2708,7 @@
 "completed": true,
 "episodes": 123,
 "publish_date": "2026-12-23",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 3.0,
@@ -2906,7 +2906,7 @@
 "completed": true,
 "episodes": 7,
 "publish_date": "2026-08-25",
-"date": "2026-12-29",
+"date": "2026-12-30",
 "verdict": "待定",
 "rating": {
 "avg": 4.5,
@@ -2962,7 +2962,7 @@
 "n": 4975,
 "avg": 4.7,
 "neg": 2,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "6028000267": {
 "title": "가짜 마법사를 위한 로그아웃은 없다",
@@ -2971,16 +2971,16 @@
 "n": 1904,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "6188000001": {
 "title": "은행원도 용꿈을 꾸나요",
 "url": "https://ridibooks.com/books/6188000001",
 "low": 1.7,
-"n": 10864,
+"n": 10865,
 "avg": 4.9,
 "neg": 4,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "1534176117": {
 "title": "죽은 베르톨트를 위한 회귀서",
@@ -2989,7 +2989,7 @@
 "n": 2136,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "6316000001": {
 "title": "귀신을 본다고요? 당장 입사합시다",
@@ -2998,7 +2998,7 @@
 "n": 1607,
 "avg": 4.9,
 "neg": 6,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "2107160618": {
 "title": "버그 잡는 수위님",
@@ -3007,7 +3007,7 @@
 "n": 1996,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "5990000001": {
 "title": "세상은 조상(신)님이 구해주시냐",
@@ -3016,7 +3016,7 @@
 "n": 2316,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "875103701": {
 "title": "백작가의 망나니가 되었다",
@@ -3025,7 +3025,7 @@
 "n": 8041,
 "avg": 4.8,
 "neg": 0,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "6223000001": {
 "title": "어느 날, 탑이 무너지기 시작했다",
@@ -3034,7 +3034,7 @@
 "n": 2562,
 "avg": 4.9,
 "neg": 5,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "3403006104": {
 "title": "B급 공무원과 말랑한 비상식량",
@@ -3043,7 +3043,7 @@
 "n": 1968,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-29"
+"checked_at": "2026-12-30"
 },
 "3885043768": {
 "title": "답은 정해졌고 넌 데뷔만 해",
