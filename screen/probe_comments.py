@@ -196,6 +196,7 @@ def probe_kakao(series_id, single_override=""):
     sortopt_ctx = []
     mod_dump = None
     mod_full = None
+    sortopt_mod = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -235,6 +236,9 @@ def probe_kakao(series_id, single_override=""):
                 sortopt_ctx.append(js[max(0, m.start() - 420):m.start() + 420])
                 if len(sortopt_ctx) >= 8:
                     break
+        if sortopt_mod is None and "44964:function" in js:
+            i4 = js.find("44964:function")
+            sortopt_mod = js[i4:i4 + 2400]
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -259,29 +263,33 @@ def probe_kakao(series_id, single_override=""):
     if mod_dump:
         print("\n    module 69498 片段（含 list/comment 调用方的组件代码，前 1500 字）：")
         print("      ", mod_dump[:1500])
-    # 新增：在 module 69498 里找所有调用 T({...}) 的地方（T 就是发 list/comment 的函数），
-    # 以及 sortType / sortOptList / sort_opt_list 的取值与默认值
+    # 在 module 69498 里找 infiniteCommentList（评论列表 hook）的完整代码：它构造 T 的请求体
     if mod_full:
-        print("\n    [Kakao] module 69498 里对评论接口 T({...}) 的调用（每个参数就是请求体）：")
+        ic = mod_full.find("infiniteCommentList:function")
+        if ic < 0:
+            ic = mod_full.find("infiniteCommentList")
+        if ic >= 0:
+            print("\n    [Kakao] infiniteCommentList hook 源码（构造 list/comment 请求体的地方，截 2600 字）：")
+            print("      >>>", mod_full[ic:ic + 2600].replace("\n", " "))
+        print("\n    [Kakao] module 69498 里所有 T(...) 调用处（排除 function T 定义本身）：")
         n_t = 0
-        for m in re.finditer(r"\bT\(\{", mod_full):
-            print("      >>>", mod_full[max(0, m.start() - 220):m.start() + 360].replace("\n", " "))
+        for m in re.finditer(r"[\s(]T\(", mod_full):
+            pre = mod_full[max(0, m.start() - 14):m.start() + 3]
+            if "function T(" in pre:
+                continue
+            print("      >>>", mod_full[max(0, m.start() - 260):m.start() + 300].replace("\n", " "))
             n_t += 1
-            if n_t >= 10:
+            if n_t >= 8:
                 break
-        if n_t == 0:
-            print("      （没找到 T({，改找 list/comment 所在函数的其它调用别名）")
-        print("\n    [Kakao] module 69498 里 sortType / sortOpt / orderBy 出现处：")
-        n_s = 0
-        for m in re.finditer(r"sortType|sortOpt|sort_opt|orderBy|orderby", mod_full):
-            print("      >>>", mod_full[max(0, m.start() - 240):m.start() + 280].replace("\n", " "))
-            n_s += 1
-            if n_s >= 14:
-                break
-    if mod_full and sortopt_ctx:
-        print("\n    [Kakao] 全 bundle 里 sort_opt_list / sort_opt 相关（看排序选项取值）：")
-        for c in sortopt_ctx[:8]:
-            print("      >>>", c.replace("\n", " "))
+        print(f"      （共找到 {n_t} 处 T( 调用）")
+    # sortOptVo -> {…} 的映射模块（44964），看排序选项对象有哪些字段（param/type/title…）
+    if sortopt_mod:
+        print("\n    [Kakao] sortOptVo 映射模块（module 44964）源码（截 1600 字）：")
+        print("      >>>", sortopt_mod[:1600].replace("\n", " "))
+    if sortopt_ctx:
+        print("\n    [Kakao] 全 bundle 里 sort_opt_list / sortOptList 相关（最多 4 段）：")
+        for c in sortopt_ctx[:4]:
+            print("      >>>", c.replace("\n", " ")[:840])
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -424,20 +432,14 @@ def probe_naver(product_no):
             # 所有 v1/... 接口路径
             v1s = sorted(set(re.findall(r'v1/[A-Za-z0-9_/\-]+', jw)))
             print("      wcc JS 里所有 v1/ 接口路径:", " | ".join(v1s[:60]))
-            # 每个 v1/content 出现处给足上下文（看同组方法名 & 调用方）
-            print("      wcc JS v1/content 全部出现处（±600 字）：")
-            for m3 in list(re.finditer(r"v1/content", jw))[:8]:
-                print("      >>>", jw[max(0, m3.start() - 600):m3.start() + 600].replace("\n", " "))
-            # 组件里构造请求参数时用的字段名（pageId:/groupId:/sort:/page: 之类）
-            print("      wcc JS 里 pageId / groupId / sort 等参数构造处（最多 14 段）：")
-            n_ctx2 = 0
-            for m3 in re.finditer(r"pageId:|groupId:|sort:|sortType:|page:|pageSize:|size:|filter:", jw):
-                seg = jw[max(0, m3.start() - 200):m3.start() + 220].replace("\n", " ")
-                if "v1/" in seg or "page" in seg.lower():
-                    print("      >>>", seg[:420])
-                    n_ctx2 += 1
-                    if n_ctx2 >= 14:
-                        break
+            # 上一轮已确认：v1/content/TITLE/list 是“作品搜索/列表”接口(类 t_ 的 list/listByQuery)，不是评论接口。
+            # 评论(帖子)应在 v1/page/{pageId}/posts... 或 v1/post-feed/page/{pageId} 这一类。列出所有 page/post 相关端点：
+            print("      wcc JS 里所有 v1/page... 端点构造（±280 字，最多 24 段）：")
+            for m3 in list(re.finditer(r"v1/page", jw))[:24]:
+                print("      >>>", jw[max(0, m3.start() - 160):m3.start() + 280].replace("\n", " "))
+            print("      wcc JS 里 post-feed 相关（±220 字，最多 12 段）：")
+            for m3 in list(re.finditer(r"post-feed", jw))[:12]:
+                print("      >>>", jw[max(0, m3.start() - 120):m3.start() + 220].replace("\n", " "))
             break
     base = "https://series.naver.com" + pre
     hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
@@ -446,30 +448,26 @@ def probe_naver(product_no):
     p = urllib.parse.quote(pid)
     # 从 wcc JS 里看到的真实接口： GET {prefixUrl}v1/content/TITLE/list?{query}
     # 上一轮 groupId&pageId&page=1&size=20 报 E400_EMPTY_PARAMETER（路径对了，少了必填参数），这轮换参数名多试几种
+    # 评论(帖子)接口候选：v1/page/{pageId}（页面信息）、v1/page/{pageId}/posts、v1/post-feed/page/{pageId} 等
+    pu = urllib.parse.quote(pid)
     api_tries = [
-        ("groupId&pageId&page=1&pageSize=20",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&pageSize=20"),
-        ("groupId&pageId&pageNo=1&pageSize=20",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&pageNo=1&pageSize=20"),
-        ("groupId&pageId&page=1&pageSize=20&sort=RECENT",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&pageSize=20&sort=RECENT"),
-        ("groupId&pageId&page=0&pageSize=20&bestPageSize=20&commentPageSize=20",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=0&pageSize=20&bestPageSize=20&commentPageSize=20"),
-        ("groupId&pageId&page=1&size=20&sortType=RECENT&sort=RECENT",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sortType=RECENT&sort=RECENT"),
-        ("pageId&page=1&pageSize=20&bestPageSize=20&commentPageSize=20",
-         base + f"v1/content/TITLE/list?pageId={p}&page=1&pageSize=20&bestPageSize=20&commentPageSize=20"),
-        ("groupId&pageId&page=1&size=20&sort=NEWEST",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=NEWEST"),
-        ("groupId&pageId&page=1&size=20&filter=ALL",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&filter=ALL"),
-        ("groupId&pageId&page=1&size=20&sort=POPULAR",
-         base + f"v1/content/TITLE/list?groupId={g}&pageId={p}&page=1&size=20&sort=POPULAR"),
+        ("GET v1/page/{pageId}", base + f"v1/page/{pu}"),
+        ("GET v1/pages?pageIds", base + f"v1/pages?pageIds={pu}"),
+        ("GET v1/post-feed/page/{pageId} 无参数", base + f"v1/post-feed/page/{pu}"),
+        ("GET v1/post-feed/page/{pageId}?page=0&size=20", base + f"v1/post-feed/page/{pu}?page=0&size=20"),
+        ("GET v1/post-feed/page/{pageId}?pageSize=20", base + f"v1/post-feed/page/{pu}?pageSize=20"),
+        ("GET v1/post-feed/page/{pageId}?size=20&sort=RECENT", base + f"v1/post-feed/page/{pu}?size=20&sort=RECENT"),
+        ("GET v1/post-feed/page/{pageId}?page=0&size=20&sortType=RECENT", base + f"v1/post-feed/page/{pu}?page=0&size=20&sortType=RECENT"),
+        ("GET v1/page/{pageId}/posts 无参数", base + f"v1/page/{pu}/posts"),
+        ("GET v1/page/{pageId}/posts?page=0&size=20", base + f"v1/page/{pu}/posts?page=0&size=20"),
+        ("GET v1/page/{pageId}/posts?size=20&sort=RECENT", base + f"v1/page/{pu}/posts?size=20&sort=RECENT"),
+        ("GET v1/page/{pageId}/top-posts?size=20", base + f"v1/page/{pu}/top-posts?size=20"),
+        ("GET v1/pages/activity/count/?pageIds", base + f"v1/pages/activity/count/?pageIds={pu}"),
     ]
-    print("    Naver 评论组件接口试探：")
+    print("    Naver 评论组件接口试探（v1/page & v1/post-feed）：")
     for tag, u in api_tries:
         st3, b3 = get(u, hdr, timeout=20, tries=1)
-        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:260].replace(chr(10), ' ')}")
+        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:400].replace(chr(10), ' ')}")
         time.sleep(0.25)
 
 
