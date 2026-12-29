@@ -199,6 +199,8 @@ def probe_kakao(series_id, single_override=""):
     sortopt_mod = None
     input_ctx = []
     sorttype_ctx = []
+    initsort_ctx = []
+    sort_literals = []
     m91830 = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
@@ -255,6 +257,15 @@ def probe_kakao(series_id, single_override=""):
         if m91830 is None and "91830:function" in js:
             i9 = js.find("91830:function")
             m91830 = js[i9:i9 + 2400]
+        if len(initsort_ctx) < 8:
+            for m in re.finditer(r"initialSortType", js):
+                initsort_ctx.append(js[max(0, m.start() - 330):m.start() + 330])
+                if len(initsort_ctx) >= 8:
+                    break
+        if len(sort_literals) < 8:
+            for m in re.finditer(r'sortType\s*[:=]\s*["\']([A-Za-z0-9_\-]+)["\']', js):
+                if m.group(1) not in sort_literals:
+                    sort_literals.append(m.group(1))
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -338,6 +349,11 @@ def probe_kakao(series_id, single_override=""):
     if m91830:
         print("\n    [Kakao] 模块 91830（请求封装 g.d，看它自动加了哪些 header / 参数，截 2400 字）：")
         print("      >>>", m91830.replace("\n", " "))
+    if initsort_ctx:
+        print("\n    [Kakao] initialSortType 出现处（看默认排序值是哪个字面量，最多 8 段）：")
+        for c in initsort_ctx[:8]:
+            print("      >>>", c.replace("\n", " ")[:660])
+    print("\n    [Kakao] JS 里 sortType 字面量候选:", sort_literals)
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -369,21 +385,19 @@ def probe_kakao(series_id, single_override=""):
         if v not in singles:
             singles.append(v)
     print("    singleid 候选尝试顺序:", singles)
-    attempts = []
-    for sv in singles[:2]:
-        attempts.append((f"POST singleid={sv} 基础", {"seriesid": sid, "singleid": sv, "page": 0, "size": 20}))
-    for sv in singles[:2]:
-        attempts.append((f"POST singleid={sv} + sort_opt=RECENT,orderby=RECENT",
-                         {"seriesid": sid, "singleid": sv, "page": 0, "size": 20,
-                          "sort_opt": "RECENT", "orderby": "RECENT"}))
-    attempts.append(("POST singleid=0 + sort_opt=RECENT page=1",
-                     {"seriesid": sid, "singleid": 0, "page": 1, "size": 20, "sort_opt": "RECENT"}))
-    attempts.append(("POST 无 singleid + sort_opt=RECENT,orderby=RECENT",
-                     {"seriesid": sid, "page": 0, "size": 20, "sort_opt": "RECENT", "orderby": "RECENT"}))
-    attempts.append(("POST 全字段(null) + first_read",
-                     {"seriesid": sid, "singleid": ctx.get("first_read"), "parentuid": None,
-                      "last_comment_uid": None, "last_like_count": None, "last_created_dt": None,
-                      "orderby": None, "page": 0, "size": 20, "sort_opt": None}))
+    # 日志里组件 eD() 的真实首次请求：{commentListInput:{page:0, seriesId, sortType: selectedSortOpt?.param}}
+    # → 请求体只有 {seriesid, page}（plus 可选 singleid / sort_opt），没有 size / orderby / parentuid！
+    fr, pv = ctx.get("first_read"), ctx.get("single_id")
+    attempts = [
+        ("A 极简 {seriesid,page:0}（组件首次发现排序选项的请求）", {"seriesid": sid, "page": 0}),
+        ("B 极简 + singleid=first_read", {"seriesid": sid, "singleid": fr, "page": 0}),
+        ("C 极简 + singleid=preview", {"seriesid": sid, "singleid": pv, "page": 0}),
+        ("D 极简 + size=20", {"seriesid": sid, "page": 0, "size": 20}),
+        ("E 极简 + orderby=RECENT", {"seriesid": sid, "page": 0, "orderby": "RECENT"}),
+        ("F 极简 + sort_opt=RECENT", {"seriesid": sid, "page": 0, "sort_opt": "RECENT"}),
+    ]
+    for v in sort_literals[:5]:
+        attempts.append((f"G 极简 + sort_opt={v}（JS 里的字面值）", {"seriesid": sid, "page": 0, "sort_opt": v}))
     print("    用真实接口 list/comment 试评论列表（每项最多试 2 次）：")
     for tag, payload in attempts:
         st3, b3 = request(lc, kh, data=payload, timeout=20, tries=2)
@@ -524,34 +538,51 @@ def probe_naver(product_no):
                               "Referer": f"https://series.naver.com/novel/detail.series?productNo={product_no}"})
     g = urllib.parse.quote(gid)
     p = urllib.parse.quote(pid)
-    # 从 wcc JS 里看到的真实接口： GET {prefixUrl}v1/content/TITLE/list?{query}
-    # 上一轮 groupId&pageId&page=1&size=20 报 E400_EMPTY_PARAMETER（路径对了，少了必填参数），这轮换参数名多试几种
-    # 评论(帖子)接口候选：v1/page/{pageId}（页面信息）、v1/page/{pageId}/posts、v1/post-feed/page/{pageId} 等
+    # 上轮已从 wcc JS 确认：组件真实的评论列表 = post.list → GET {prefix}v2/posts?{query}
+    #   post.list({pageId, displayBlindCommentAsService:false, prevSize:0, nextSize:commentPageSize, [sort], [cursor]})
+    #   回复 = post.childPosts → GET {prefix}v2/post/{postId}/child-posts?{postId 以外的参数}
     pu = urllib.parse.quote(pid)
-    pf = base + f"v1/post-feed/page/{pu}"
+    v2 = base + "v2/posts"
+    q0 = f"pageId={pu}&displayBlindCommentAsService=false&prevSize=0&nextSize=20"
     api_tries = [
         ("v1/page/{pageId}", base + f"v1/page/{pu}"),
-        ("post-feed 无参数", pf),
-        ("post-feed?sort=RECENT&page=0&size=20", pf + "?sort=RECENT&page=0&size=20"),
-        ("post-feed?sort=RECENT&page=0", pf + "?sort=RECENT&page=0"),
-        ("post-feed?sort=RECENT&size=20", pf + "?sort=RECENT&size=20"),
-        ("post-feed?sort=POPULAR&page=0&size=20", pf + "?sort=POPULAR&page=0&size=20"),
-        ("post-feed?sort=BEST&page=0&size=20", pf + "?sort=BEST&page=0&size=20"),
-        ("post-feed?sort=RECENT&page=0&size=20&filter=ALL", pf + "?sort=RECENT&page=0&size=20&filter=ALL"),
-        ("post-feed?sort=RECENT&page=0&size=20&offset=0", pf + "?sort=RECENT&page=0&size=20&offset=0"),
-        ("post-feed?page=0&pageSize=20", pf + "?page=0&pageSize=20"),
-        ("post-feed?page=0&pageSize=20&sort=RECENT", pf + "?page=0&pageSize=20&sort=RECENT"),
-        ("post-feed?size=20&sort=RECENT&cursor=", pf + "?size=20&sort=RECENT&cursor=0"),
-        ("top-posts?page=0&size=20&sort=RECENT", base + f"v1/page/{pu}/top-posts?page=0&size=20&sort=RECENT"),
-        ("top-posts?count=20（JS 里 topPosts({pageId,count}) 的参数）", base + f"v1/page/{pu}/top-posts?count=20"),
-        ("post-feed?count=20", pf + "?count=20"),
-        ("v1/pages/activity/count/?pageIds", base + f"v1/pages/activity/count/?pageIds={pu}"),
+        ("top-posts?count=20", base + f"v1/page/{pu}/top-posts?count=20"),
+        ("v2/posts?pageId&displayBlindCommentAsService=false&prevSize=0&nextSize=20", v2 + "?" + q0),
+        ("v2/posts?…&sort=recent", v2 + "?" + q0 + "&sort=recent"),
+        ("v2/posts?…&sort=oldest", v2 + "?" + q0 + "&sort=oldest"),
+        ("v2/posts?…&sort=newest", v2 + "?" + q0 + "&sort=newest"),
+        ("v2/posts?…&sort=like", v2 + "?" + q0 + "&sort=like"),
+        ("v2/posts?…&sort=RECENT", v2 + "?" + q0 + "&sort=RECENT"),
+        ("v2/posts?pageId&nextSize=20（精简）", v2 + f"?pageId={pu}&nextSize=20"),
+        ("v2/posts?pageId（最精简）", v2 + f"?pageId={pu}"),
     ]
-    print("    Naver 评论组件接口试探（v1/page & v1/post-feed）：")
+    print("    Naver 评论接口试探（组件真实用 post.list → v2/posts）：")
+    first_post = None
     for tag, u in api_tries:
         st3, b3 = get(u, hdr, timeout=20, tries=1)
-        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:400].replace(chr(10), ' ')}")
+        print(f"      {tag} → HTTP {st3} ({len(b3) if b3 else 0} chars) {(b3 or '')[:520].replace(chr(10), ' ')}")
+        if st3 == 200 and b3 and "v2/posts" in u and first_post is None:
+            try:
+                j = json.loads(b3)
+                res = j.get("result") if isinstance(j, dict) else None
+                cand = []
+                if isinstance(res, dict):
+                    for vv in res.values():
+                        if isinstance(vv, list) and vv and isinstance(vv[0], dict):
+                            cand = vv
+                            break
+                    if not cand and isinstance(res.get("post"), dict):
+                        cand = [res["post"]]
+                for it in cand[:1]:
+                    first_post = it.get("id") or it.get("postId") or it.get("post_id")
+                    print("      → 第一条帖子的字段:", list(it.keys())[:25])
+            except Exception as ex:
+                print("      （解析 v2/posts 返回失败:", ex, "）")
         time.sleep(0.25)
+    if first_post:
+        cu = base + f"v2/post/{first_post}/child-posts?prevSize=0&nextSize=20&sort=oldest&displayBlindCommentAsService=false"
+        st4, b4 = get(cu, hdr, timeout=20, tries=1)
+        print(f"      v2/post/{first_post}/child-posts → HTTP {st4} ({len(b4) if b4 else 0} chars) {(b4 or '')[:520].replace(chr(10), ' ')}")
 
 
 def main():
