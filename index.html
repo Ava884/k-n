@@ -70,9 +70,9 @@
   .ic{display:inline-block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
   body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Malgun Gothic","Noto Sans KR",sans-serif;
        background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
-       /* 全页默认不可选：避免手机点空白/文字附近被系统吸附成选词、弹出复制菜单；仅书名、译名和输入框可选中 */
+       /* 全页默认不可选：避免手机点空白/文字附近被系统吸附成选词、弹出复制菜单；书名、译名、公告文字、详情和输入框可选中 */
        -webkit-user-select:none;user-select:none}
-  input,details.rowcard .ko,details.rowcard .zh2,details.rowcard .zaliases,details.rowcard .detail .fcontent{-webkit-user-select:text;user-select:text}
+  input,.notice,details.rowcard .ko,details.rowcard .zh2,details.rowcard .zaliases,details.rowcard .detail .fcontent{-webkit-user-select:text;user-select:text}
   details.rowcard .detail .chip,details.rowcard .detail .morebtn{-webkit-user-select:none;user-select:none}
   /* 切换白天/夜间时短暂启用颜色过渡（只在这 0.3 秒内生效，不影响平时的悬停与展开动画） */
   html.theme-anim body,html.theme-anim body *{transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease}
@@ -523,7 +523,9 @@ const PLATFORM_SHORT = {'KakaoPage':{s:'K',c:'k'},'RidiBooks':{s:'R',c:'r'},'Nav
 const PLATFORM_CANON = {'kakaopage':'KakaoPage','ridibooks':'RidiBooks','naverseries':'NaverSeries'};
 const canonPlat = p => PLATFORM_CANON[String(p == null ? '' : p).toLowerCase().replace(/\s+/g, '')] || p;
 // 链接显示名：不显示域名，按平台名显示（同平台多条链接由 card() 按出现顺序编号 1、2、3…）
-const LINK_SITES = [['kakao.com','KakaoPage'],['ridibooks.com','RidiBooks'],['ridi.com','RidiBooks'],['naver.com','NaverSeries']];
+// 这份名单同时是页面的链接白名单（和 sync.mjs 收链接用的是同一批域名：三家平台 + 两家的分享短链）。
+// sync.mjs 已经按白名单收链接，这里再挡一道：数据里万一混进别的域名，也不渲染成可点的链接
+const LINK_SITES = [['page.kakao.com','KakaoPage'],['link-page.kakao.com','KakaoPage'],['ridibooks.com','RidiBooks'],['link.ridi.com','RidiBooks'],['series.naver.com','NaverSeries']];
 function linkSite(host){
   const h = String(host || '').toLowerCase();
   for (let i = 0; i < LINK_SITES.length; i++){
@@ -534,6 +536,8 @@ function linkSite(host){
 }
 const STATUSES = ['连载','完结','停更','未知'];
 const VERIFY_ICON = {'已核实':'ok','待核实':'wait'};
+// verified 没写或写了别的值的一律当「待核实」（否则两个标签页里都看不到这本书）
+const verifiedOf = b => b.verified === '已核实' ? '已核实' : '待核实';
 
 let ALL = [];
 let view = 'main';
@@ -555,7 +559,10 @@ function badgeClass(v){
 function safeHttpUrl(u){
   try{
     const parsed = new URL(String(u || '').trim());
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed;
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const h = parsed.hostname.toLowerCase();
+    if (!LINK_SITES.some(([d]) => h === d || h.endsWith('.' + d))) return null;
+    return parsed;
   }catch(e){}
   return null;
 }
@@ -565,10 +572,11 @@ function card(b){
     return m ? `<span class="pbadge ${m.c}" data-tip="${esc(p)}" aria-label="${esc(p)}">${m.s}</span>` : `<span class="chip">${esc(p)}</span>`;
   }).join('');
   const deriv = (b.derivatives||[]).map(d=>`<span class="chip deriv">${esc(d)}</span>`).join('');
-  const vIcon = VERIFY_ICON[b.verified];
-  const verdict = `<span class="badge ${badgeClass(b.verified)}" data-tip="${esc(b.verified)}" aria-label="${esc(b.verified)}">${vIcon ? ic(vIcon) : esc(b.verified)}</span>`;
+  const vf = verifiedOf(b);
+  const vIcon = VERIFY_ICON[vf];
+  const verdict = `<span class="badge ${badgeClass(vf)}" data-tip="${esc(vf)}" aria-label="${esc(vf)}">${vIcon ? ic(vIcon) : esc(vf)}</span>`;
   const disputed = b.disputed ? `<span class="badge b-down" data-tip="有争议" aria-label="有争议">${ic('disputed')}</span>` : '';
-  const hideLinks = b.verified === '已核实';
+  const hideLinks = vf === '已核实';
   const rawUrls = hideLinks ? [] : ((Array.isArray(b.urls) && b.urls.length) ? b.urls : (b.url ? [b.url] : []));
   const linkSeq = {};
   const linkItems = rawUrls.map(u=>{
@@ -644,7 +652,7 @@ function matchQuery(b){
 function applyFilters(){
   return ALL.filter(b=>{
     if(view==='main' && b.verified!=='已核实') return false;
-    if(view==='pending' && b.verified!=='待核实') return false;
+    if(view==='pending' && b.verified==='已核实') return false;
     return matchQuery(b);
   });
 }
@@ -661,7 +669,7 @@ function render(){
   const cnt = { main: 0, pending: 0 };
   ALL.forEach(b=>{
     if (b.verified === '已核实') cnt.main++;
-    else if (b.verified === '待核实') cnt.pending++;
+    else cnt.pending++;
   });
   // 总数与各状态数量统一显示在标题下方；标签页只保留名称，宽度一致
   const subParts = [`共 ${ALL.length} 条`];
