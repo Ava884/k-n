@@ -229,19 +229,39 @@ def probe_kakao(series_id, single_override=""):
                 else:
                     print(f"{tag} → HTTP {s2} {(b2 or '')[:120]}")
                 time.sleep(0.4)
-            # 翻页：page=1 是否给下一批
-            s3, b3 = post_form(lc_fast, kh, data={"seriesid": series_id, "page": 1}, timeout=30, tries=2)
-            if s3 == 200 and b3:
+            # 翻页：光 page=1 会重复第 0 页；组件 getNextPageParam 还会带 last_comment_uid / last_like_count / last_created_dt
+            def _cursor_tail(clx):
+                if not clx:
+                    return {}
+                x = clx[-1]
+                dt = x.get("create_dt") or ""
+                if "T" in dt:
+                    dt = dt[:19].replace("T", " ")
+                return {"last_comment_uid": x.get("comment_uid"), "last_like_count": x.get("like_count"),
+                        "last_created_dt": dt}
+            for so_ in ("like", "latest"):
+                s0x, b0x = post_form(lc_fast, kh, data={"seriesid": series_id, "page": 0, "sort_opt": so_}, timeout=30, tries=2)
+                if not (s0x == 200 and b0x):
+                    print(f"    [cursor] sort_opt={so_} page0 → HTTP {s0x}")
+                    continue
                 try:
-                    j3 = json.loads(b3)
-                    c3 = j3.get("comment_list") or []
-                    uids0 = {x.get("comment_uid") for x in cl}
-                    print(f"    page=1 → HTTP 200 条数={len(c3)} is_end={j3.get('is_end')} "
-                          f"与第0页重复={sum(1 for x in c3 if x.get('comment_uid') in uids0)}/{len(c3)}")
-                except Exception:
-                    print("    page=1 → HTTP 200（解析失败）", b3[:150])
-            else:
-                print(f"    page=1 → HTTP {s3} {(b3 or '')[:150]}")
+                    j0 = json.loads(b0x)
+                    c0x = j0.get("comment_list") or []
+                    u0 = {x.get("comment_uid") for x in c0x}
+                    tail = _cursor_tail(c0x)
+                    payload = {"seriesid": series_id, "page": 1, "sort_opt": so_, **tail}
+                    s1x, b1x = post_form(lc_fast, kh, data=payload, timeout=30, tries=2)
+                    if s1x == 200 and b1x:
+                        j1 = json.loads(b1x)
+                        c1x = j1.get("comment_list") or []
+                        print(f"    [cursor] sort_opt={so_} page=1+last_* → HTTP 200 条数={len(c1x)} is_end={j1.get('is_end')} "
+                              f"与第0页重复={sum(1 for x in c1x if x.get('comment_uid') in u0)}/{len(c1x)} "
+                              f"首条 like={c1x[0].get('like_count') if c1x else None} dt={c1x[0].get('create_dt') if c1x else None}")
+                    else:
+                        print(f"    [cursor] sort_opt={so_} page=1+last_* → HTTP {s1x} {(b1x or '')[:160]}")
+                except Exception as ex:
+                    print(f"    [cursor] sort_opt={so_} 解析失败:", ex)
+                time.sleep(0.4)
         except Exception as ex:
             print("    fast 解析失败:", ex, fbody[:200])
         # 带 singleid（按某一话）的默认排序
