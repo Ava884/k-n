@@ -1362,7 +1362,7 @@ def flat_evidence(s):
 CSS = """
 :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--txt:#1c2430;--sub:#5c6b7a;--blue:#1663d9;--red:#c62828;--green:#1b7f4b;--amber:#9a6700;}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;padding-bottom:96px}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;padding-bottom:calc(var(--barh,55px) + 41px)}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 10px}
 h1{font-size:22px;margin:0 0 6px}
 .lead{color:var(--sub);font-size:14px;margin:0 0 14px}
@@ -1464,6 +1464,7 @@ a.go{padding:8px 12px}
 .fopt{border-radius:12px;padding:5px 10px 5px 8px;flex-wrap:wrap}
 .fopt .sub{white-space:normal}
 .airow textarea,.aiin{font-size:12px}
+body{padding-bottom:calc(var(--barh,156px) + 14px)}
 .bar{padding:8px 10px}
 .bar .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bar .in>span{grid-column:1 / -1}
@@ -1507,15 +1508,27 @@ details.ahd summary{cursor:pointer;user-select:none}
 details.ahd .ahw{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px}
 details.ahd .tag{font-size:12px;color:#8a97a6;margin-left:3px}
 details.ahd a{color:#334;text-decoration:underline}
-/* AI 评论分析（半自动） */
-.aibox{margin:0 0 14px;border:1px solid #d9d2f0;background:#f7f5fd;border-radius:10px;padding:10px 14px;font-size:13.5px}
+/* AI 评论分析（半自动）：做成悬浮窗贴在底部工具栏上方 —— 翻到页面哪里都能直接复制 / 粘贴 / 解析，不用再回顶部。
+   收起时只剩一条标题，点开才展开。底边用 --barh（页面脚本量出来的工具栏实际高度，电脑一行、手机两列还会多一行名单），
+   所以永远不会和工具栏叠在一起 */
+.aibox{position:fixed;right:16px;bottom:calc(var(--barh,56px) + 10px);z-index:30;max-height:calc(100vh - var(--barh,56px) - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid #d9d2f0;background:#f7f5fd;border-radius:10px;padding:10px 14px;font-size:13.5px;box-shadow:0 8px 28px rgba(28,36,48,.22)}
+@supports (height:100dvh){.aibox{max-height:calc(100dvh - var(--barh,56px) - 24px)}}
+.aibox[open]{width:min(780px,calc(100% - 32px))}
+.aibox:not([open]){width:auto;max-width:calc(100% - 32px)}
 .aibox summary{cursor:pointer;font-weight:600;color:#4a3b8c}
 .aibox summary .sub{font-weight:400;display:inline;margin-left:6px;color:#6b6490}
 .aibody{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-width:100%}
-.aibody>div.sub{color:#6b6490;line-height:1.5}
+.aibody>div.sub,.aihelp .sub{color:#6b6490;line-height:1.5}
+.aihelp{font-weight:400;color:#6b6490}
+.aihelp>summary{cursor:pointer;user-select:none;font-size:12.5px}
+.aihelp>summary:hover{color:#4a3b8c}
+.aihelp .sub{margin-top:6px}
 .aibatch{background:#fff;border:1px solid #e3def2;border-radius:8px;padding:8px 10px}
 .aibatch .cap{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:5px;font-weight:600;color:#3f3470;font-size:13px}
-.aibatch textarea{width:100%;min-height:64px;font:12px/1.45 Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;color:#3a3a3a;background:#fcfcff;box-sizing:border-box}
+.aibatch .cap>span{min-width:0;overflow-wrap:anywhere}
+.aibatch .cap .done{color:#1b7f4b}
+.aibatch .cl{color:#6b6490;font-size:12px;margin:-2px 0 5px;line-height:1.45}
+.aibatch textarea{width:100%;min-height:44px;font:12px/1.45 Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;color:#3a3a3a;background:#fcfcff;box-sizing:border-box}
 .btn.mini{padding:4px 10px;font-size:12.5px;border-radius:6px}
 .ai-copy{background:#f0edfb;border:1px solid #c9c0ea;color:#4a3b8c;font-family:inherit;font-size:13px;font-weight:600;line-height:1.65;padding:6px 11px;border-radius:7px}
 .aiin{width:100%;min-height:84px;font:12.5px/1.5 Consolas,monospace;border:1px solid #c9c0ea;border-radius:7px;padding:8px 10px;resize:vertical;box-sizing:border-box}
@@ -1523,6 +1536,17 @@ details.ahd a{color:#334;text-decoration:underline}
 #ai-parse{background:#4a3b8c;color:#fff;border-color:#4a3b8c}
 #aistat{color:#4a3b8c;font-size:12.5px}
 .ai-note{margin:8px 0;font-size:13px;background:#f2f7ff;border:1px solid #c9dbf5;border-radius:6px;padding:7px 10px;color:#1f3a5f}
+/* 手机（放在上面基础规则的后面，同样的选择器后面赢）：悬浮窗占满宽度、贴着工具栏；收起时只剩一行标题；
+   展开后每批只留「第几批 · 几本」+ 按钮，书名清单和评论包正文收起来（手机上直接点按钮复制就行），粘贴框和解析按钮照常 */
+@media (max-width:820px){
+.aibox{right:8px;padding:8px 10px}
+.aibox[open]{width:calc(100% - 16px)}
+.aibox:not([open]){max-width:calc(100% - 16px)}
+.aibox summary .sub{display:none}
+.aibatch .cap{flex-wrap:wrap;gap:6px}
+.aibatch .cl,.aibatch textarea{display:none}
+.aiin{min-height:64px}
+}
 .ai-note b{color:#12457a}
 .ai-note .ev{display:block;margin-top:3px;background:transparent;border:0;padding:0;color:#3b5574}
 """
@@ -1808,31 +1832,66 @@ SCRIPT = r"""
     else { fallbackCopy(txt); ok(); }
   }
   var packIds=mainCards.map(function(c){return c.dataset.id;}).filter(function(id){ return !!PACKS[id]; });
+  // 悬浮窗贴着底部工具栏：工具栏高度不固定（电脑一行；手机两列，名单有内容时还多一行），量出来写进 --barh，CSS 里用它算悬浮窗的底边
+  (function(){
+    try{
+      var bar=document.querySelector?document.querySelector('.bar'):null; if(!bar||!document.documentElement) return;
+      function fit(){ var h=bar.offsetHeight; if(h) document.documentElement.style.setProperty('--barh', h+'px'); }
+      if(window.ResizeObserver){ try{ new ResizeObserver(fit).observe(bar); }catch(e){} }
+      window.addEventListener('resize', fit); window.addEventListener('load', fit); fit();
+    }catch(e){}
+  })();
   var BS_KEY='screen-review-aibs-v1';
   var aiBatchSize=10; try{ aiBatchSize=parseInt(localStorage.getItem(BS_KEY)||'10',10)||10; }catch(e){}
   if(aiBatchSize<1) aiBatchSize=10; if(aiBatchSize>100) aiBatchSize=100;
   var batches=[];
   function buildBatches(){ batches=[]; for(var i=0;i<packIds.length;i+=aiBatchSize){ batches.push(packIds.slice(i, i+aiBatchSize)); } }
+  // 哪些批已经点过「复制本批」：记在 localStorage 里，关掉页面再打开 ✓ 还在（同一批 = 第一本的书号 + 本数；改了「每批」就是另一批，会重新算）
+  var SENT_KEY='screen-review-aisent-v1', SENT_TTL=30*86400000;
+  var sentBatches={};
+  try{ var sb=JSON.parse(localStorage.getItem(SENT_KEY)||'{}'); if(sb&&typeof sb==='object'&&!Array.isArray(sb)) sentBatches=sb; }catch(e){}
+  function saveSent(){ var now=Date.now(); for(var k in sentBatches){ if(!(sentBatches[k]>now-SENT_TTL)) delete sentBatches[k]; } try{ localStorage.setItem(SENT_KEY, JSON.stringify(sentBatches)); }catch(e){} }
+  function batchKey(ids){ return ids&&ids.length?String(ids[0])+'-'+ids.length:''; }
+  function isSent(ids){ var k=batchKey(ids); return !!(k&&sentBatches[k]>Date.now()-SENT_TTL); }
+  function sentCount(){ return batches.filter(isSent).length; }
   function allBatchesText(){
     return batches.map(function(ids, idx){
       return '########## 第 '+(idx+1)+'/'+batches.length+' 批（'+ids.length+' 本：'+ids.map(function(id){ return PACKS[id].title; }).join('、')+'） ##########\n\n'
         + batchText(ids.map(function(id){ return PACKS[id]; }));
     }).join('\n\n\n');
   }
+  function batchHead(ids, idx, txt){
+    // 一批超过 4 万字符（约 12 本书）时提醒：输入太长，免费模型的回复容易写到一半被截断
+    return '第 '+(idx+1)+'/'+batches.length+' 批 · '+ids.length+' 本 · '+txt.length+' 字符'
+      +(txt.length>40000?'（太长，模型容易写到一半断掉，建议把每批改小）':'');
+  }
   function renderBatches(){
     var box=document.getElementById('aibatches'); if(!box) return;
     buildBatches();
-    var html='';
+    var html='', nSent=0;
     batches.forEach(function(ids, idx){
-      var txt=batchText(ids.map(function(id){ return PACKS[id]; }));
-      var cap='第 '+(idx+1)+'/'+batches.length+' 批 · '+ids.map(function(id){ return PACKS[id].title; }).join('、')+'（'+txt.length+' 字符）';
-      html+='<div class="aibatch"><div class="cap"><span>'+escHtml(cap)+'</span><button type="button" class="btn mini ai-bcopy" data-bi="'+idx+'">复制本批</button></div><textarea class="aipack" readonly>'+escHtml(txt)+'</textarea></div>';
+      var txt=batchText(ids.map(function(id){ return PACKS[id]; })), sent=isSent(ids); if(sent) nSent++;
+      var head=batchHead(ids, idx, txt);
+      html+='<div class="aibatch"><div class="cap"><span'+(sent?' class="done"':'')+'>'+(sent?'✓ 已复制过 · ':'')+escHtml(head)+'</span>'
+        +'<button type="button" class="btn mini ai-bcopy" data-bi="'+idx+'">'+(sent?'再复制一次':'复制本批')+'</button></div>'
+        +'<div class="cl">'+escHtml(ids.map(function(id){ return PACKS[id].title; }).join('、'))+'</div>'
+        +'<textarea class="aipack" readonly>'+escHtml(txt)+'</textarea></div>';
     });
     box.innerHTML=html||'<div class="sub">本页没有可分析的候选。</div>';
     [].slice.call(box.querySelectorAll('.ai-bcopy')).forEach(function(btn){
-      btn.addEventListener('click', function(){ var ids=batches[parseInt(btn.dataset.bi,10)]||[]; copyText(batchText(ids.map(function(id){ return PACKS[id]; })), btn); });
+      btn.addEventListener('click', function(){
+        var ids=batches[parseInt(btn.dataset.bi,10)]||[]; if(!ids.length) return;
+        var k=batchKey(ids); sentBatches[k]=Date.now(); saveSent();
+        copyText(batchText(ids.map(function(id){ return PACKS[id]; })), btn);
+        // 不整个重画（重画会把正文框的高度 / 滚动位置重置），只把这一批的标题、按钮和上面的计数改过来
+        var span=btn.previousElementSibling;
+        if(span&&!span.classList.contains('done')){ span.classList.add('done'); span.textContent='✓ 已复制过 · '+span.textContent; }
+        setTimeout(function(){ btn.textContent='再复制一次'; },1600);
+        var info=document.getElementById('ai-binfo'); if(info){ info.textContent=info.dataset.base+(sentCount()?(' · 已复制 '+sentCount()+' 批'):''); }
+      });
     });
-    var info=document.getElementById('ai-binfo'); if(info){ info.textContent=packIds.length?('共 '+packIds.length+' 本 → '+batches.length+' 批'):''; }
+    var info=document.getElementById('ai-binfo');
+    if(info){ info.dataset.base=packIds.length?('共 '+packIds.length+' 本 → '+batches.length+' 批'):''; info.textContent=info.dataset.base+(nSent?(' · 已复制 '+nSent+' 批'):''); }
   }
   if(document.getElementById('aibatches')){
     var bsInp=document.getElementById('ai-bsize');
@@ -1863,6 +1922,19 @@ SCRIPT = r"""
         try{ return JSON.parse(s.replace(/,\s*([\]}])/g,'$1')); }catch(e2){ return undefined; }  // 容忍模型多写的尾逗号
       }
     }
+    // 回复被模型截断（最后那本只写了一半）时，把前面写完整的每一本捞出来，别让整批作废：
+    // 逐字扫描，只收最外层配对完整的 {…}，字符串里的括号不算
+    function completeObjects(txt){
+      var out=[], depth=0, start=-1, inStr=false, esc=false, ch, o;
+      for(var i=0;i<txt.length;i++){
+        ch=txt.charAt(i);
+        if(inStr){ if(esc) esc=false; else if(ch==='\\') esc=true; else if(ch==='"') inStr=false; continue; }
+        if(ch==='"') inStr=true;
+        else if(ch==='{'){ if(depth===0) start=i; depth++; }
+        else if(ch==='}'&&depth>0){ depth--; if(depth===0&&start>=0){ o=tryJson(txt.slice(start,i+1)); if(o&&typeof o==='object'&&!Array.isArray(o)) out.push(o); start=-1; } }
+      }
+      return out;
+    }
     function pickJson(txt){
       txt=String(txt||'').replace(/```(?:json)?/gi,'').trim();
       var j=tryJson(txt); if(Array.isArray(j)) return j; if(j&&typeof j==='object'){ if(Array.isArray(j.items)) return j.items; return [j]; }
@@ -1870,13 +1942,15 @@ SCRIPT = r"""
       if(a>=0&&b>a){ var j2=tryJson(txt.slice(a,b+1)); if(Array.isArray(j2)) return j2; }
       var a2=txt.indexOf('{'), b2=txt.lastIndexOf('}');
       if(a2>=0&&b2>a2){ var o=tryJson(txt.slice(a2,b2+1)); if(o&&typeof o==='object'&&!Array.isArray(o)) return [o]; }
-      return null;
+      var objs=completeObjects(txt); return objs.length?objs:null;
     }
     parseBtn.addEventListener('click', function(){
       var raw=String(ta.value||'').trim();
       if(!raw){ stat.textContent='先粘贴模型回复'; return; }
       var arr=pickJson(raw);
       if(!arr){ stat.textContent='没解析出 JSON——让模型只输出 JSON 数组再试，或检查回复是不是被截断了'; return; }
+      // 某个 "id" 后面再没有 } → 这一本没写完（回复在末尾被截断）
+      var cut=/"id"\s*:\s*"[^"]*"[^}]*$/.test(raw);
       var okN=0, unknown=[];
       arr.forEach(function(o){
         if(!o||typeof o!=='object') return;
@@ -1890,12 +1964,16 @@ SCRIPT = r"""
         okN++;
       });
       saveAi(); render();
-      stat.textContent='解析成功 '+okN+' 条'+(unknown.length?'；未匹配到本页书号：'+unknown.join('、'):'')+(okN?'；已显示在对应卡片上（只是建议，判定没变）':'');
+      stat.textContent='解析成功 '+okN+' 条'+(unknown.length?'；未匹配到本页书号：'+unknown.join('、'):'')
+        +(cut?'；回复末尾被截断，最后那本没写完、没算进来——把「每批」改小（5 本左右）再发一次':'')
+        +(okN?'；已显示在对应卡片上（只是建议，判定没变）':'');
     });
     var clearIn=document.getElementById('ai-clearin');
     if(clearIn){ clearIn.addEventListener('click', function(){ ta.value=''; stat.textContent='输入框已清空'; }); }
     document.getElementById('ai-clear').addEventListener('click', function(){
-      if(confirm('清空所有卡片上的 AI 建议？（不会清空上面的输入框）')){ ai={}; saveAi(); render(); stat.textContent='已清空卡片上的 AI 建议'; }
+      if(confirm('清空所有卡片上的 AI 建议，并清掉各批的「✓ 已复制」标记？（不会清空上面的输入框）')){
+        ai={}; saveAi(); sentBatches={}; saveSent(); render(); renderBatches(); stat.textContent='已清空卡片上的 AI 建议';
+      }
     });
   })();
   render();
@@ -2499,14 +2577,15 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
     dec_json = embed(decisions or {})
     ai_box_html = ""
     if packs:
+        # 悬浮窗（.aibox 固定在底部工具栏上方）：收起只剩一条标题；点开后从上到下是 用法 → 每批 → 各批评论包 → 粘贴框 → 解析
         ai_box_html = f'''<details class="aibox" id="aibox">
-  <summary>AI 评论分析（半自动、可选）：全部 {len(packs)} 本都有评论包 <span class="sub">复制评论包 → 粘给免费网页模型 → 把回复粘回下面解析（只显示建议，不改判定）</span></summary>
+  <summary>AI 评论分析 <span class="sub">{len(packs)} 本评论包 · 复制 → 发给模型 → 粘回解析</span></summary>
   <div class="aibody">
-    <div class="sub">用法：① 点某批的「复制本批」（或卡片上的「复制评论包」只发一本，含被规则剔除的也能发）；② 粘到任意免费网页模型（智谱 / 通义 / DeepSeek / Kimi 等）发送；③ 把模型回复整段粘到下面框里，点「解析并标记」。AI 建议只作参考显示在对应卡片上，不会改判定、不影响导出。</div>
+    <details class="aihelp"><summary>怎么用 · 为什么回复会被截断（点开看）</summary><div class="sub">半自动、可选：只显示建议，不改判定、不影响导出。① 下面「每批」填几本，就按几本一批分开，<b>每批旁边各有一个「复制本批」</b>——比如 30 本填 10 就是 3 批，分 3 次发；卡片上的「复制评论包」只发一本（含被规则剔除的评论也能发）。② 粘到任意免费网页模型（智谱 / 通义 / DeepSeek / Kimi 等）发送。③ 把模型回复整段粘到最下面的框里，点「解析并标记」，建议会显示在对应卡片上。复制过的批次会一直标着 ✓，关掉页面再打开也还在。<br>每批别贪多：免费模型一次能输出的字数有限，一批太多回复会被截断（开着「深度思考」的更容易断），5~10 本一批最稳。回复被截断时，页面会把写完整的几本先解析进来。</div></details>
     <div class="airow"><label class="sub">每批 <input id="ai-bsize" type="number" min="1" max="100" value="10" style="width:58px;padding:2px 6px;border:1px solid #c9c0ea;border-radius:5px"> 本</label><button type="button" class="btn mini" id="ai-dlall">一键下载全部分批 .txt</button><span class="sub" id="ai-binfo"></span></div>
     <div id="aibatches"></div>
     <textarea id="ai-in" class="aiin" placeholder="把免费网页模型的回复整段粘贴到这里（JSON 数组；模型多说了几句也没关系，会尽量从里面抠出 JSON）"></textarea>
-    <div class="airow"><button type="button" class="btn mini" id="ai-parse">解析并标记</button><button type="button" class="btn mini" id="ai-clearin" title="只清空上面这个粘贴框的内容">清空输入框</button><button type="button" class="btn mini" id="ai-clear" title="清掉已经解析到卡片上的 AI 建议（不会清空输入框）">清空 AI 结果（卡片建议）</button><span id="aistat"></span></div>
+    <div class="airow"><button type="button" class="btn mini" id="ai-parse">解析并标记</button><button type="button" class="btn mini" id="ai-clearin" title="只清空上面这个粘贴框的内容">清空输入框</button><button type="button" class="btn mini" id="ai-clear" title="清掉已经解析到卡片上的 AI 建议，并清掉各批的 ✓ 已复制标记（不会清空输入框）">清空 AI 结果（卡片建议）</button><span id="aistat"></span></div>
   </div>
 </details>'''
     empty_tip = ('' if rows else
