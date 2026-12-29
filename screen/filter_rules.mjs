@@ -9,11 +9,11 @@
 //   { title_ko, title_zh, category, tags:[], description, reviews:[{text, likes, rating}] }
 // 输出：每本给出 verdict（优先收 / 收 / 待定 / 剔除）、tier、code、reasons、evidence。
 
-import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
-export const RULES_VERSION = 'v1.4';
+export const RULES_VERSION = 'v1.6';   // v1.6：跨平台评论参与 CP/文笔 扫描 + 跨平台评分（Naver / KakaoPage）折算后计入口碑池（每平台封顶）
 
 // ---------- 0. 官方分类闸门 ----------
 const ROMANCE_CATEGORY = /로맨스|로판|BL(?![a-zA-Z])|GL(?![a-zA-Z])|백합|오메가버스|言情|耽美|纯爱/i;
@@ -64,8 +64,34 @@ function splitSentences(text) {
   return String(text || '').split(/[.!?。！？\n]+/).map(s => s.trim()).filter(Boolean);
 }
 
-function pushHit(bucket, snippet, likes) {
-  if (bucket.length < 5) bucket.push(`[赞${likes || 0}] ${snippet.slice(0, 90)}`);
+function pushHit(bucket, snippet, likes, tag) {
+  if (bucket.length < 5) bucket.push(`[${tag ? tag + '·' : ''}赞${likes || 0}] ${snippet.slice(0, 90)}`);
+}
+
+// 跨平台评论（KakaoPage / Naver Series，screen.py 的 platform_reviews）→ 统一的文档列表
+// 结构：platform_reviews = { kakao: { like:[...], latest:[...], total }, naver: { newest:[...], total } }
+// 每条评论 { text, likes, uid, ... }；like 与 latest 里可能是同一批评论 → 按平台 + uid 去重，避免重复计权重
+function platformReviewDocs(cand) {
+  const out = [];
+  const pr = cand && cand.platform_reviews;
+  if (!pr || typeof pr !== 'object') return out;
+  for (const [pk, lab, keys] of [['kakao', 'Kakao', ['like', 'latest']], ['naver', 'Naver', ['newest']]]) {
+    const d = pr[pk];
+    if (!d || typeof d !== 'object') continue;
+    const seen = new Set();
+    for (const key of keys) {
+      for (const r of (d[key] || [])) {
+        if (!r || typeof r !== 'object') continue;
+        const text = String(r.text || '').trim();
+        if (!text) continue;
+        const uid = r.uid != null ? String(r.uid) : (text.slice(0, 40) + '|' + (r.likes || 0));
+        if (seen.has(uid)) continue;
+        seen.add(uid);
+        out.push({ text, likes: Number(r.likes ?? r.like_count ?? 0), rating: null, src: 'platform', tag: lab });
+      }
+    }
+  }
+  return out;
 }
 
 export function scan(cand) {
@@ -74,28 +100,31 @@ export function scan(cand) {
   for (const r of (cand.reviews || [])) {
     if (r && typeof r === 'object') docs.push({ text: r.text || r.content || '', likes: Number(r.likes ?? r.like_count ?? 0), src: 'review' });
   }
+  for (const r of platformReviewDocs(cand)) docs.push({ text: r.text, likes: r.likes, src: 'platform', tag: r.tag });
   if (cand.description) docs.push({ text: cand.description, likes: 0, src: 'desc' });
 
   for (const d of docs) {
     const w = d.src === 'desc' ? 1 : likeWeight(d);
     const text = d.text;
     if (!text.trim()) continue;
+    const hl = d.src === 'desc' ? '简介' : d.likes;
+    const ht = d.tag || '';
 
-    if (MALE_BRO.test(text)) { s.mbro += w; pushHit(s.hits.mbro ||= [], text, d.src === 'desc' ? '简介' : d.likes); }
-    if (BIG_MIX.test(text)) { s.bigMix += w; pushHit(s.hits.bigMix ||= [], text, d.src === 'desc' ? '简介' : d.likes); }
+    if (MALE_BRO.test(text)) { s.mbro += w; pushHit(s.hits.mbro ||= [], text, hl, ht); }
+    if (BIG_MIX.test(text)) { s.bigMix += w; pushHit(s.hits.bigMix ||= [], text, hl, ht); }
 
     for (const sent of splitSentences(text)) {
-      if (NCP_POS.test(sent)) { s.pos += w; pushHit(s.hits.pos ||= [], sent, d.src === 'desc' ? '简介' : d.likes); continue; }
+      if (NCP_POS.test(sent)) { s.pos += w; pushHit(s.hits.pos ||= [], sent, hl, ht); continue; }
       if (META_HOPE.test(sent)) continue;
       if (WIDOWER.test(sent)) {
         s.widow += w;
         if (LONGING.test(sent)) s.longing += w;
-        pushHit(s.hits.widow ||= [], sent, d.src === 'desc' ? '简介' : d.likes);
+        pushHit(s.hits.widow ||= [], sent, hl, ht);
         continue;
       }
-      if (REJECT_HARD.test(sent)) { s.hard += w; pushHit(s.hits.hard ||= [], sent, d.src === 'desc' ? '简介' : d.likes); continue; }
-      if (FEMALE_THROW.test(sent)) { s.fThrow += w; pushHit(s.hits.fThrow ||= [], sent, d.src === 'desc' ? '简介' : d.likes); continue; }
-      if (LONGING.test(sent)) { s.longing += w; pushHit(s.hits.longing ||= [], sent, d.src === 'desc' ? '简介' : d.likes); }
+      if (REJECT_HARD.test(sent)) { s.hard += w; pushHit(s.hits.hard ||= [], sent, hl, ht); continue; }
+      if (FEMALE_THROW.test(sent)) { s.fThrow += w; pushHit(s.hits.fThrow ||= [], sent, hl, ht); continue; }
+      if (LONGING.test(sent)) { s.longing += w; pushHit(s.hits.longing ||= [], sent, hl, ht); }
     }
   }
   return s;
@@ -113,13 +142,13 @@ export function narrative(cand) {
   return { mech, strong, weak, micro, macro, flag };
 }
 
-// ---------- 3. 质量口碑闸门 v1.4（版本隔离 + 跨平台仅参考 + 老书重出不因分淘汰 + 贝叶斯摊薄 + 80/200） ----------
-// 2026-12-27 按用户定稿：
-//   · 评分按「版本」记账：只有收录主版本（同一平台 + 同一 edition）计入分母；其它平台/版本只作参考（不进 80/200 门槛、不参与淘汰）；
-//   · 老书重出 / 修订版 / 套装（개정판·재출간·복간·구작·완결작·합본·N권 세트）：分数再低也不淘汰，只内部观察；
-//   · 评分人数 < 80（弱证据）：不看得分，只做内部「早期观察」（不公开到网站），人数够了自动复评；
-//   · 80 ~ 199（中证据）：只「待定复评」，不淘汰；
-//   · ≥ 200（强证据）且 摊薄修正分 < 4.25 或 1~2 星占比 > 8% → 才允许「剔除·低分」；
+// ---------- 3. 质量口碑闸门 v1.6（版本隔离 + 跨平台评分计入(封顶) + 老书重出不因分淘汰 + 贝叶斯摊薄 + 80/200） ----------
+// 2026-12-29 按用户要求「口碑也参考其它平台」：
+//   · 同平台不同版本（同一 platform 不同 edition）仍不混算，只作参考（版本隔离不变）；
+//   · 跨平台评分（Naver Series / KakaoPage，多为 10 分制）折算成 5 分制后计入同一个评分池，
+//     但每个平台权重封顶 crossMaxWeight（默认 40；Naver 未公开人数按封顶算），避免虚高的 9.9/10 淹没 Ridi；
+//   · 其它规则不变：老书重出 / 修订版 / 套装分数再低也不淘汰；< 80 人早期观察；80~199 只待定复评；
+//     ≥ 200 人且摊薄修正分 < 4.25 或 1~2 星占比 > 8% 才允许「剔除·低分」；1~2 星占比只用 Ridi 分布。
 //   · 贝叶斯摊薄：修正分 = (n × 主版本均分 + 60 × 4.6) ÷ (n + 60)，人越少越向站内均值 4.6 靠。
 export const QUALITY_TH = {
   weakBelow: 80,       // 主版本评分人数 < 80：不看得分（仅看差评文本），内部标「早期观察」
@@ -131,6 +160,7 @@ export const QUALITY_TH = {
   rejectLowShare: 8,   // 1~2 星占比 > 8% → 差评档
   warnLowShare: 5,     // 5%~8% → 待定/一般
   naverMaxWeight: 30,  // Naver 当主平台（无 Ridi 链接）时的虚拟权重上限（没公开评分人数 + 分数虚高）
+  crossMaxWeight: 40,  // 跨平台评分每个平台计入的权重上限（折算到 5 分制后；Naver 没公开人数则按上限算）
 };
 
 // 老书重出 / 修订版 / 套装信号（命中即 old_reissue：不因评分淘汰）
@@ -145,18 +175,21 @@ export function detectOldReissue(cand) {
   return false;
 }
 
-// 按版本记账：只有「收录主版本」（同 platform + 同 edition）的评分计入样本；其它平台/版本只作参考
+// 按版本记账：主版本（同 platform + 同 edition）全额计入；同平台其它 edition 只作参考（版本隔离）；
+// 其它平台（naver / kakao 等）折算 5 分制后按 crossMaxWeight 封顶计入
 export function poolRatings(ratings, opts = {}) {
   const list = (ratings || []).filter(rt => rt && rt.avg != null);
-  if (!list.length) return { n: 0, pooledAvg5: null, shrunk: null, lowShare: null, parts: [], references: [], primary: null };
+  if (!list.length) return { n: 0, pooledAvg5: null, shrunk: null, lowShare: null, parts: [], references: [], crossEff: 0, primary: null };
   let primary = list.find(rt => rt.primary === true);
   if (!primary && opts.primaryPlatform) primary = list.find(rt => rt.platform === opts.primaryPlatform);
   if (!primary) primary = list.find(rt => rt.platform === 'ridi') || list[0];
   const keyOf = (rt) => `${rt.platform || ''}::${rt.edition || ''}`;
   const inPool = list.filter(rt => keyOf(rt) === keyOf(primary));
-  const references = list.filter(rt => !inPool.includes(rt));
+  const others = list.filter(rt => !inPool.includes(rt));
+  const references = others.filter(rt => (rt.platform || '') === (primary.platform || ''));   // 同平台不同版本 → 只参考
+  const cross = others.filter(rt => (rt.platform || '') !== (primary.platform || ''));      // 其它平台 → 封顶计入
 
-  let n = 0; let sum = 0; let distLow = 0; let distTotal = 0;
+  let n = 0; let sum = 0; let distLow = 0; let distTotal = 0; let crossEff = 0;
   const parts = [];
   for (const rt of inPool) {
     const scale = Number(rt.scale || 5) || 5;
@@ -169,12 +202,21 @@ export function poolRatings(ratings, opts = {}) {
     const dist = Array.isArray(rt.dist) && rt.dist.length === 5 ? rt.dist : null;
     if (dist) { distLow += dist[0] + dist[1]; distTotal += dist.reduce((a, b) => a + b, 0); }
   }
+  for (const rt of cross) {
+    const scale = Number(rt.scale || 5) || 5;
+    const avg5 = Number(rt.avg) / scale * 5;
+    let eff = Number(rt.count || rt.ratingCount || 0);
+    eff = Math.min(eff > 0 ? eff : QUALITY_TH.crossMaxWeight, QUALITY_TH.crossMaxWeight);   // 每平台封顶
+    if (!(eff > 0)) continue;
+    n += eff; sum += avg5 * eff; crossEff += eff;
+    parts.push({ platform: rt.platform || '', avg5: Number(avg5.toFixed(2)), eff, cross: true });
+  }
   const refs = references.map(rt => ({
     platform: rt.platform || '', avg: Number(rt.avg), scale: Number(rt.scale || 5) || 5,
     count: Number(rt.count || 0) || null, edition: rt.edition || '',
   }));
   const primaryInfo = { platform: primary.platform || '', edition: primary.edition || '' };
-  if (n === 0) return { n: 0, pooledAvg5: null, shrunk: null, lowShare: null, parts: [], references: refs, primary: primaryInfo };
+  if (n === 0) return { n: 0, pooledAvg5: null, shrunk: null, lowShare: null, parts: [], references: refs, crossEff: 0, primary: primaryInfo };
   const pooledAvg5 = sum / n;
   const shrunk = (pooledAvg5 * n + QUALITY_TH.prior * QUALITY_TH.priorN) / (n + QUALITY_TH.priorN);
   return {
@@ -182,7 +224,7 @@ export function poolRatings(ratings, opts = {}) {
     pooledAvg5: Number(pooledAvg5.toFixed(2)),
     shrunk: Number(shrunk.toFixed(2)),
     lowShare: distTotal ? Number((distLow / distTotal * 100).toFixed(1)) : null,
-    parts, references: refs, primary: primaryInfo,
+    parts, references: refs, crossEff, primary: primaryInfo,
   };
 }
 
@@ -201,7 +243,8 @@ export function assessQuality(cand) {
   const ratings = Array.isArray(cand.ratings) ? cand.ratings : (cand.rating ? [cand.rating] : []);
   const oldReissue = detectOldReissue(cand);
   const pool = poolRatings(ratings, { primaryPlatform: cand.primary_platform });
-  const signals = { n: pool.n, pooledAvg5: pool.pooledAvg5, shrunk: pool.shrunk, lowShare: pool.lowShare, parts: pool.parts, references: pool.references, primary: pool.primary, old_reissue: oldReissue };
+  const signals = { n: pool.n, pooledAvg5: pool.pooledAvg5, shrunk: pool.shrunk, lowShare: pool.lowShare, parts: pool.parts, references: pool.references, crossEff: pool.crossEff, primary: pool.primary, old_reissue: oldReissue };
+  const crossParts = (pool.parts || []).filter(p => p.cross);
   let level = 'unknown'; // unknown < ok < watch < warn < bad
   let code = 'Q-数据不足';
   const RANK = { unknown: 0, ok: 1, watch: 2, warn: 3, bad: 4 };
@@ -210,17 +253,21 @@ export function assessQuality(cand) {
     if (r) reasons.push(r);
   };
 
-  // 3.0 版本隔离提示
+  // 3.0 版本隔离 + 跨平台折算提示
   if (pool.references.length) {
-    notes.push('其它平台/版本评分只作参考、不计入人数门槛：' + pool.references.map(x => `${x.platform}${x.edition ? '(' + x.edition + ')' : ''} ${x.avg}/${x.scale}`).join('、'));
+    notes.push('同平台其它版本评分只作参考、不计入人数门槛：' + pool.references.map(x => `${x.platform}${x.edition ? '(' + x.edition + ')' : ''} ${x.avg}/${x.scale}`).join('、'));
+  }
+  if (crossParts.length) {
+    notes.push(`跨平台评分折算 5 分制后计入（每平台封顶 ${QUALITY_TH.crossMaxWeight} 人）：`
+      + crossParts.map(p => `${p.platform} ${p.avg5}/5≈${p.eff}人`).join('、'));
   }
   if (oldReissue) notes.push('老书重出/修订版/套装（old_reissue）：评分再低也不淘汰，只内部观察；淘汰要看差评文本或人工审核');
 
-  // 3.1 评分（只算收录主版本 → 贝叶斯摊薄 → 按证据强度分档）
+  // 3.1 评分（主版本 + 跨平台折算 → 贝叶斯摊薄 → 按证据强度分档）
   if (pool.n === 0) {
     notes.push('未取到评分数据：只按 CP / 题材 / 差评文本判断');
   } else {
-    const desc = `主版本 ${pool.n} 人评分、均分 ${pool.pooledAvg5}/5、摊薄修正后 ${pool.shrunk}/5`
+    const desc = `评分 ${pool.n} 人${crossParts.length ? `（含跨平台折算 ${pool.crossEff} 人）` : ''}、均分 ${pool.pooledAvg5}/5、摊薄修正后 ${pool.shrunk}/5`
       + (pool.lowShare != null ? `、1~2 星占比 ${pool.lowShare}%` : '');
     const lowBad = pool.lowShare != null && pool.lowShare > QUALITY_TH.rejectLowShare;
     const lowWarn = pool.lowShare != null && pool.lowShare >= QUALITY_TH.warnLowShare;
@@ -232,7 +279,7 @@ export function assessQuality(cand) {
     } else if (pool.n < QUALITY_TH.strongAt) {
       if (pool.shrunk < QUALITY_TH.rejectShrunk || lowBad) {
         lvl = 'warn'; c = 'Q-待定复评';
-        r = `主版本 ${pool.n} 人，未到「可淘汰」的 ${QUALITY_TH.strongAt} 人门槛，只进待定复评（${desc}）`;
+        r = `评分 ${pool.n} 人，未到「可淘汰」的 ${QUALITY_TH.strongAt} 人门槛，只进待定复评（${desc}）`;
       } else if (pool.shrunk < QUALITY_TH.warnShrunk || lowWarn) {
         lvl = 'warn'; c = 'Q-口碑一般'; r = `评分中下，建议看简介/试读（${desc}）`;
       }
@@ -255,25 +302,28 @@ export function assessQuality(cand) {
   // 3.2 低分差评文本（只看给了低分的评论；没打分字段的评论须有明确文笔差评词才计入）
   const writing = []; const cliche = []; const updates = [];
   let wScore = 0; let cScore = 0;
-  for (const r of (cand.reviews || [])) {
-    if (!r || typeof r !== 'object') continue;
+  const allRevs = [];
+  for (const r of (cand.reviews || [])) { if (r && typeof r === 'object') allRevs.push({ r, tag: '' }); }
+  for (const r of platformReviewDocs(cand)) allRevs.push({ r, tag: r.tag });
+  for (const { r, tag } of allRevs) {
     const text = String(r.text || r.content || '').trim();
     const rating = r.rating == null ? null : Number(r.rating);
     if (!text) continue;
     const likes = Number(r.likes ?? r.like_count ?? 0);
     const lowStar = rating != null ? rating <= 2 : false;
+    const pre = `${tag ? tag + '·' : ''}${rating == null ? '无分' : rating + '星'}·赞${likes}`;
     for (const sent of splitSentences(text)) {
       if (PRAISE_GUARD.test(sent)) continue;
       const w = WRITING_BAD.test(sent);
       if (!w && UPDATE_ISSUE.test(sent)) {
-        if (updates.length < 4) updates.push(`[${rating == null ? '无分' : rating + '星'}·赞${likes}] ${sent.slice(0, 80)}`);
+        if (updates.length < 4) updates.push(`[${pre}] ${sent.slice(0, 80)}`);
         continue; // 更新问题不记文笔/套路雷
       }
       const c = CLICHE_BAD.test(sent);
       if (!w && !c) continue;
       const weight = (lowStar ? 2 : (rating == null ? 1 : 0)) + (likes >= 20 ? 2 : likes >= 5 ? 1 : 0);
       if (weight <= 0) continue;
-      const item = `[${rating == null ? '无分' : rating + '星'}·赞${likes}] ${sent.slice(0, 80)}`;
+      const item = `[${pre}] ${sent.slice(0, 80)}`;
       if (w) { wScore += weight + 1; if (writing.length < 4) writing.push(item); }
       else if (c) { cScore += weight; if (cliche.length < 4) cliche.push(item); }
     }
@@ -367,7 +417,7 @@ export function classify(cand) {
   }
   if (q.level === 'warn' && (cp.verdict === '收' || cp.verdict === '优先收')) {
     return make(cand, '待定', '质量待核', q.code,
-      `CP/题材为「${cp.verdict}·${cp.code}」，但质量存疑：${q.reasons.join('；')}${q.notes.length ? `（${q.notes.join('；')}）` : ''}`,
+      `CP/题材为「${cp.verdict}·${cp.code}」，但质量存疑：${q.reasons.join('；')}（${q.notes.join('；')}）`,
       { ...base, evidence: cp.evidence, scores: cp.scores, tier_before: cp.tier });
   }
   return { ...cp, ...base };
@@ -563,7 +613,7 @@ export const SELFTEST_CASES = [
     },
   },
   {
-    name: '质量：Ridi 刚上 30 人 4.2 + Naver 9.8（仅参考，不计人数）→ 不到 80 人，早期观察放行',
+    name: '质量：Ridi 刚上 30 人 4.2 + Naver 9.8（折算封顶 40 人）→ 70 人仍不到 80，早期观察放行',
     expect: ['收', '优先收'],
     cand: {
       title_ko: '', title_zh: '新上架老书', category: '퓨전 판타지', description: '동료들과 성장',
@@ -593,7 +643,7 @@ export const SELFTEST_CASES = [
     },
   },
   {
-    name: '质量：跨平台仅参考——Naver 9.9 不计入人数，Ridi 150 人 4.0 仍待定（不淘汰）',
+    name: '质量：跨平台评分计入——Ridi 150 人 4.0 + Naver 9.9（折算 40 人）仍待定（不淘汰）',
     expect: ['待定'],
     cand: {
       title_ko: '', title_zh: 'Naver虚高书', category: '퓨전 판타지', description: '',
@@ -601,6 +651,31 @@ export const SELFTEST_CASES = [
       ratings: [
         { platform: 'ridi', avg: 4.0, scale: 5, count: 150, dist: [6, 3, 15, 46, 80] },
         { platform: 'naver', avg: 9.9, scale: 10, count: 0 },
+      ],
+    },
+  },
+  {
+    name: '质量：跨平台评分计入——Ridi 仅 20 人 + Kakao 9.96/10(30万人) + Naver 9.9/10 → 折算 100 人，口碑良好放行',
+    expect: ['收', '优先收'],
+    cand: {
+      title_ko: '', title_zh: '跨平台好评书', category: '퓨전 판타지', description: '',
+      reviews: [{ text: '노맨스', likes: 3 }],
+      ratings: [
+        { platform: 'ridi', avg: 4.2, scale: 5, count: 20, dist: [0, 0, 1, 4, 15] },
+        { platform: 'kakao', avg: 9.96, scale: 10, count: 300000 },
+        { platform: 'naver', avg: 9.9, scale: 10, count: 0 },
+      ],
+    },
+  },
+  {
+    name: '质量：跨平台低分拉低口碑——Ridi 200 人 4.6 + Naver 6.0/10(30人) → 修正分 4.43，待定复评',
+    expect: ['待定'],
+    cand: {
+      title_ko: '', title_zh: '跨平台低分书', category: '퓨전 판타지', description: '',
+      reviews: [{ text: '노맨스', likes: 3 }],
+      ratings: [
+        { platform: 'ridi', avg: 4.6, scale: 5, count: 200, dist: [0, 0, 10, 40, 150] },
+        { platform: 'naver', avg: 6.0, scale: 10, count: 30 },
       ],
     },
   },
@@ -663,6 +738,52 @@ export const SELFTEST_CASES = [
       ],
     },
   },
+  {
+    name: '跨平台：Ridi 评论没雷，KakaoPage 高赞评论实锤官配 → 剔除',
+    expect: ['剔除'],
+    cand: {
+      title_ko: '', title_zh: '跨平台实锤官配', category: '퓨전 판타지', description: '',
+      reviews: [{ text: '그냥 재밌어요', likes: 5 }],
+      platform_reviews: {
+        kakao: { total: 1000, like: [
+          { text: '후반에 여주가 생기고 결혼까지 한다', likes: 500, uid: 1 },
+          { text: '아내와 가정을 꾸리는 결말이라니', likes: 320, uid: 2 },
+        ], latest: [{ text: '후반에 여주가 생기고 결혼까지 한다', likes: 500, uid: 1 }] },
+      },
+    },
+  },
+  {
+    name: '跨平台：Ridi 没评论，KakaoPage/Naver 评论无CP+兄弟情 → 收/优先收',
+    expect: ['收', '优先收'],
+    cand: {
+      title_ko: '', title_zh: '跨平台无CP兄弟情', category: '퓨전 판타지', description: '',
+      reviews: [],
+      platform_reviews: {
+        kakao: { total: 3000, like: [
+          { text: '공식 커플은 없고 노맨스임. 형제들이랑 케미가 미친 듯', likes: 800, uid: 11 },
+          { text: '여주 없음. 남캐들이 주인공을 엄청 챙긴다', likes: 450, uid: 12 },
+        ] },
+        naver: { total: 200, newest: [
+          { text: '로맨스 전혀 없고 브로맨스로 보는 사람 많음', likes: 30, uid: 'n1' },
+        ] },
+      },
+    },
+  },
+  {
+    name: '跨平台：KakaoPage 高赞评论说文笔差 → 剔除',
+    expect: ['剔除'],
+    cand: {
+      title_ko: '', title_zh: '跨平台文笔差评', category: '퓨전 판타지', description: '',
+      reviews: [],
+      ratings: [{ platform: 'ridi', avg: 4.6, scale: 5, count: 300, dist: [8, 8, 14, 50, 220] }],
+      platform_reviews: {
+        kakao: { total: 500, like: [
+          { text: '문체가 너무 어색하고 유치해서 못 읽겠다', likes: 120, uid: 21 },
+          { text: '글발이 중2병 같고 오글거린다', likes: 60, uid: 22 },
+        ] },
+      },
+    },
+  },
 ];
 
 function runSelftest() {
@@ -701,16 +822,4 @@ function main() {
   if (!out) console.log(JSON.stringify(items.slice(0, 3), null, 1));
 }
 
-// 入口判断：两边都取真实路径再比。原来的 import.meta.url === pathToFileURL(argv[1]) 在 Windows 目录联接 / 映射盘 /
-// 短文件名下会不相等（Node 把模块解析成了真实路径）→ main() 静默不执行，退出码还是 0
-function isMain() {
-  try {
-    if (!process.argv[1]) return false;
-    const real = p => {
-      const r = process.platform === 'win32' ? realpathSync.native(p) : realpathSync(p);
-      return process.platform === 'win32' ? r.toLowerCase() : r;
-    };
-    return real(process.argv[1]) === real(fileURLToPath(import.meta.url));
-  } catch { return false; }
-}
-if (isMain()) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
