@@ -188,6 +188,82 @@ def probe_kakao(series_id, single_override=""):
         except Exception as ex:
             print("    overview JSON 解析失败:", ex)
 
+    # 0) 快速路径（已确认可行）：form-urlencoded 的 {seriesid, page:0} 返回 200。
+    #    先用它解析结构（sort_opt_list / is_end / total_count / 翻页），成功就不再下载 content 页和 25 个 JS bundle
+    lc_fast = f"{BFF}/api/gateway/api/v8/store/community/list/comment"
+    fst, fbody = post_form(lc_fast, kh, data={"seriesid": series_id, "page": 0}, timeout=30, tries=3)
+    print(f"\n=== [fast] form {{seriesid, page:0}} → HTTP {fst} ({len(fbody) if fbody else 0} chars)")
+    if fst == 200 and fbody:
+        try:
+            fj = json.loads(fbody)
+            print("    顶层 keys:", list(fj.keys()))
+            cl = fj.get("comment_list") or []
+            print(f"    comment_list 条数: {len(cl)} | is_end={fj.get('is_end')} total_count={fj.get('total_count')} "
+                  f"best_total_count={fj.get('best_total_count')}")
+            print("    selected_sort_opt:", json.dumps(fj.get("selected_sort_opt"), ensure_ascii=False)[:300])
+            print("    sort_opt_list:", json.dumps(fj.get("sort_opt_list"), ensure_ascii=False)[:600])
+            if cl:
+                c0 = cl[0]
+                print("    第1条 keys:", list(c0.keys()))
+                print("    第1条:", json.dumps({k: c0.get(k) for k in ("comment_uid", "comment", "like_count", "reply_count",
+                                                                            "create_dt", "user_name", "single_id", "title",
+                                                                            "is_best", "parent_uid")}, ensure_ascii=False)[:500])
+                print("    like_count 前12:", [x.get("like_count") for x in cl[:12]])
+                print("    create_dt 前3:", [x.get("create_dt") for x in cl[:3]])
+            # 用 sort_opt_list 里的 param 各试一次（看「最新 / 最多赞」各对应哪个 sort_opt 值）
+            for so in (fj.get("sort_opt_list") or [])[:4]:
+                pv = so.get("param") if isinstance(so, dict) else so
+                if not pv:
+                    continue
+                s2, b2 = post_form(lc_fast, kh, data={"seriesid": series_id, "page": 0, "sort_opt": pv}, timeout=30, tries=2)
+                tag = f"    sort_opt={pv}（{so.get('name') if isinstance(so, dict) else ''}）"
+                if s2 == 200 and b2:
+                    try:
+                        j2 = json.loads(b2)
+                        c2 = j2.get("comment_list") or []
+                        print(f"{tag} → HTTP 200 条数={len(c2)} 首条 like={c2[0].get('like_count') if c2 else None} "
+                              f"dt={c2[0].get('create_dt') if c2 else None} is_end={j2.get('is_end')} "
+                              f"sel={json.dumps(j2.get('selected_sort_opt'), ensure_ascii=False)[:120]}")
+                    except Exception:
+                        print(f"{tag} → HTTP 200（解析失败）{b2[:120]}")
+                else:
+                    print(f"{tag} → HTTP {s2} {(b2 or '')[:120]}")
+                time.sleep(0.4)
+            # 翻页：page=1 是否给下一批
+            s3, b3 = post_form(lc_fast, kh, data={"seriesid": series_id, "page": 1}, timeout=30, tries=2)
+            if s3 == 200 and b3:
+                try:
+                    j3 = json.loads(b3)
+                    c3 = j3.get("comment_list") or []
+                    uids0 = {x.get("comment_uid") for x in cl}
+                    print(f"    page=1 → HTTP 200 条数={len(c3)} is_end={j3.get('is_end')} "
+                          f"与第0页重复={sum(1 for x in c3 if x.get('comment_uid') in uids0)}/{len(c3)}")
+                except Exception:
+                    print("    page=1 → HTTP 200（解析失败）", b3[:150])
+            else:
+                print(f"    page=1 → HTTP {s3} {(b3 or '')[:150]}")
+        except Exception as ex:
+            print("    fast 解析失败:", ex, fbody[:200])
+        # 带 singleid（按某一话）的默认排序
+        fr = ctx.get("first_read") or ctx.get("single_id")
+        if fr:
+            s4, b4 = post_form(lc_fast, kh, data={"seriesid": series_id, "singleid": fr, "page": 0}, timeout=30, tries=2)
+            if s4 == 200 and b4:
+                try:
+                    j4 = json.loads(b4)
+                    c4 = j4.get("comment_list") or []
+                    print(f"    singleid={fr} → HTTP 200 条数={len(c4)} is_end={j4.get('is_end')} total={j4.get('total_count')} "
+                          f"首条 dt={c4[0].get('create_dt') if c4 else None} like={c4[0].get('like_count') if c4 else None} "
+                          f"sel={json.dumps(j4.get('selected_sort_opt'), ensure_ascii=False)[:120]}")
+                except Exception:
+                    print("    singleid 探测解析失败", b4[:150])
+            else:
+                print(f"    singleid={fr} → HTTP {s4} {(b4 or '')[:150]}")
+        print("\n[fast] Kakao 快速路径完成，跳过 content 页 / JS 分析")
+        return
+    else:
+        print("    fast 请求未成功，继续走原来的 JS 分析路径")
+
     # 2) 抓 content 页的 JS bundle，扒和评论/评分有关的接口路径与 GraphQL 名字
     st, html = get(f"https://page.kakao.com/content/{series_id}", KAKAO_HDRS, timeout=30)
     print(f"\n=== content 页 HTML → HTTP {st} ({len(html) if html else 0} chars)")
@@ -442,6 +518,37 @@ def probe_naver(product_no):
     st, h = get(f"https://series.naver.com/novel/detail.series?productNo={product_no}", NAVER_HDRS, timeout=30)
     print(f"=== 详情页 → HTTP {st} ({len(h) if h else 0} chars)")
     if st != 200 or not h:
+        return
+    # ---- 快速路径（已确认）：评论区 = WebtoonCommonComment → GET /comment/api/community/v2/posts?pageId=novel_<no> ----
+    mw = re.search(r"groupId:\s*['\"]([^'\"]+)['\"]\s*,\s*pageId:\s*['\"]([^'\"]+)['\"]", h)
+    if mw:
+        gid, pid = mw.group(1), mw.group(2)
+        pre = re.search(r"prefixUrl:\s*['\"]([^'\"]+)['\"]", h)
+        pre = pre.group(1) if pre else "/comment/api/community/"
+        tick = re.search(r"Service-Ticket-Id['\"]?\s*:\s*['\"]([^'\"]+)['\"]", h)
+        tick = tick.group(1) if tick else "series_novel"
+        print(f"    评论区配置: groupId={gid} pageId={pid} prefixUrl={pre} ticket={tick}")
+        hdr2 = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
+                                   "Referer": f"https://series.naver.com/novel/detail.series?productNo={product_no}"})
+        ub = "https://series.naver.com" + pre + "v2/posts?pageId=" + urllib.parse.quote(pid) + "&nextSize=5"
+        s2, b2 = get(ub, hdr2, timeout=25, tries=2)
+        print(f"    GET v2/posts → HTTP {s2} ({len(b2) if b2 else 0} chars)")
+        if s2 == 200 and b2:
+            try:
+                j2 = json.loads(b2)
+                r2 = j2.get("result") or {}
+                ps = r2.get("posts") or []
+                print(f"    rootPostCount={r2.get('rootPostCount')} postCount={r2.get('postCount')} posts={len(ps)} pagination={r2.get('pagination')}")
+                if ps:
+                    p0 = ps[0]
+                    print("    第1条 keys:", list(p0.keys()))
+                    print("    第1条:", json.dumps({k: p0.get(k) for k in ("id", "body", "createdAt", "childPostCount")},
+                                                   ensure_ascii=False)[:300],
+                          "user=", (p0.get("createdBy") or {}).get("name"),
+                          "reactions=", json.dumps(p0.get("reactions"), ensure_ascii=False)[:200])
+            except Exception as ex:
+                print("    解析失败:", ex, b2[:200])
+        print("[fast] Naver 快速路径完成（不再下载 wcc JS）")
         return
     # 评分块
     m = re.search(r'class="score"[\s\S]{0,200}?<em[^>]*>([\d.]+)</em>', h)
