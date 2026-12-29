@@ -2846,5 +2846,43 @@
     ],
     "disputed": false,
     "feedbacks": []
+  },
+  {
+    "id": "b136",
+    "title_ko": "마침내, 특이점이 온 배우님",
+    "title_zh": "演员大人终于迎来奇点",
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/6080000001",
+    "verified": "已核实",
+    "updated_at": "2026-12-30",
+    "urls": [
+      "https://ridibooks.com/books/6080000001"
+    ],
+    "disputed": false,
+    "feedbacks": []
+  },
+  {
+    "id": "b137",
+    "title_ko": "삼류문파 대사형",
+    "title_zh": "三流门派大师兄",
+    "platforms": [
+      "RidiBooks",
+      "KakaoPage"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5958046655",
+    "verified": "已核实",
+    "updated_at": "2026-12-30",
+    "urls": [
+      "https://ridibooks.com/books/5958046655",
+      "https://page.kakao.com/content/66197304"
+    ],
+    "disputed": false,
+    "feedbacks": []
   }
 ]
