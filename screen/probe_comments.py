@@ -424,24 +424,15 @@ def probe_kakao(series_id, single_override=""):
     ]
     for v in sort_literals[:5]:
         attempts.append((f"G 极简 + sort_opt={v}（JS 里的字面值）", {"seriesid": sid, "page": 0, "sort_opt": v}))
-    print("    用真实接口 list/comment 试评论列表——form-urlencoded（axios 封装默认发这种；每项最多试 2 次）：")
+    print("    用真实接口 list/comment 试评论列表——form-urlencoded（axios 封装默认发这种；每项最多试 3 次、30 秒超时）：")
     for tag, payload in attempts:
-        st3, b3 = post_form(lc, kh, data=payload, timeout=20, tries=2)
+        st3, b3 = post_form(lc, kh, data=payload, timeout=30, tries=3)
         print(f"      [FORM] {tag} → HTTP {st3}")
         if st3 == 200 and b3:
             show(f"LIST-COMMENT FORM {tag}", st3, b3, 2000)
         elif st3 not in (404, 405) and b3:
             print("         ", str(b3)[:300].replace("\n", "\\n"))
-        time.sleep(0.3)
-    print("    再试 JSON 版（保留对照，只试 3 个最短的）：")
-    for tag, payload in attempts[:3]:
-        st3, b3 = request(lc, kh, data=payload, timeout=20, tries=1)
-        print(f"      [JSON] {tag} → HTTP {st3}")
-        if st3 == 200 and b3:
-            show(f"LIST-COMMENT JSON {tag}", st3, b3, 1600)
-        elif st3 not in (404, 405) and b3:
-            print("         ", str(b3)[:200].replace("\n", "\\n"))
-        time.sleep(0.3)
+        time.sleep(0.6)
 
 
 def probe_naver(product_no):
