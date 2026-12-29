@@ -615,8 +615,11 @@
 "episodes": 201,
 "publish_date": "2026-12-23",
 "date": "2026-12-29",
-"verdict": "收",
-"rating": null,
+"verdict": "待定",
+"rating": {
+"avg": 5.0,
+"count": 1
+},
 "hits": [
 {
 "platform": "NaverSeries",
@@ -856,10 +859,10 @@
 "episodes": 200,
 "publish_date": "2026-12-23",
 "date": "2026-12-29",
-"verdict": "收",
+"verdict": "待定",
 "rating": {
 "avg": 2.0,
-"count": 1
+"count": 2
 },
 "hits": [
 {
@@ -1059,7 +1062,7 @@
 "episodes": 200,
 "publish_date": "2026-12-09",
 "date": "2026-12-29",
-"verdict": "收",
+"verdict": "待定",
 "rating": {
 "avg": 3.9,
 "count": 10
@@ -1549,7 +1552,7 @@
 "episodes": 545,
 "publish_date": "2026-12-02",
 "date": "2026-12-29",
-"verdict": "收",
+"verdict": "剔除",
 "rating": {
 "avg": 4.8,
 "count": 90
@@ -1567,197 +1570,7 @@
 }
 ],
 "zh": "三流门派大师兄",
-"author": {
-"level": "clean",
-"works": [
-{
-"platform": "RidiBooks",
-"title": "절대천왕",
-"url": "https://ridibooks.com/books/6311114558",
-"cats": [
-"신무협",
-"판타지 e북",
-"무협 소설",
-"판타지 웹소설"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "강호제일 해결사",
-"url": "https://ridibooks.com/books/6311114489",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "진고영전기",
-"url": "https://ridibooks.com/books/6311114567",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "광룡기",
-"url": "https://ridibooks.com/books/3214035298",
-"cats": [
-"액션/무협",
-"웹툰",
-"신무협",
-"판타지 e북",
-"무협 소설",
-"판타지 웹소설"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "무적호위",
-"url": "https://ridibooks.com/books/6311119656",
-"cats": [
-"신무협",
-"판타지 e북",
-"무협 소설",
-"판타지 웹소설"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "암천제",
-"url": "https://ridibooks.com/books/6311116079",
-"cats": [
-"무협 소설",
-"판타지 웹소설",
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "천풍전설",
-"url": "https://ridibooks.com/books/6311117450",
-"cats": [
-"무협 소설",
-"판타지 웹소설"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "마법서생",
-"url": "https://ridibooks.com/books/6311115092",
-"cats": [
-"무협 소설",
-"판타지 웹소설"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "마정록",
-"url": "https://ridibooks.com/books/6311114517",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "무림맹주 막내제자",
-"url": "https://ridibooks.com/books/6311119217",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "천옥대공 진조여휘",
-"url": "https://ridibooks.com/books/6311114591",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "천사혈성",
-"url": "https://ridibooks.com/books/6311114582",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "귀환천하",
-"url": "https://ridibooks.com/books/6311119202",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "RidiBooks",
-"title": "쌍룡기",
-"url": "https://ridibooks.com/books/6311114537",
-"cats": [
-"신무협",
-"판타지 e북"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "NaverSeries",
-"title": "무적호위",
-"url": "https://series.naver.com/novel/detail.series?productNo=3114121",
-"cats": [
-"무협"
-],
-"adult": false,
-"flag": "ok"
-},
-{
-"platform": "NaverSeries",
-"title": "귀환천하",
-"url": "https://series.naver.com/novel/detail.series?productNo=3950788",
-"cats": [
-"무협"
-],
-"adult": false,
-"flag": "ok"
-}
-],
-"red": 0,
-"yellow": 0
-}
+"author": null
 },
 "ridi:425711727": {
 "platform": "ridi",
@@ -1973,8 +1786,8 @@
 "date": "2026-12-29",
 "verdict": "剔除",
 "rating": {
-"avg": 4.2,
-"count": 5
+"avg": 3.8,
+"count": 6
 },
 "hits": [
 {
@@ -4703,7 +4516,7 @@
 "episodes": 201,
 "publish_date": "2026-12-23",
 "date": "2026-12-29",
-"verdict": "收",
+"verdict": "待定",
 "rating": {
 "avg": 3.0,
 "count": 1
@@ -5147,7 +4960,7 @@
 "episodes": 123,
 "publish_date": "2026-12-23",
 "date": "2026-12-29",
-"verdict": "收",
+"verdict": "待定",
 "rating": {
 "avg": 3.0,
 "count": 1
@@ -5681,7 +5494,7 @@
 "title": "명문고 EX급 조연의 리플레이",
 "url": "https://ridibooks.com/books/1377070427",
 "low": 2.4,
-"n": 4973,
+"n": 4975,
 "avg": 4.7,
 "neg": 2,
 "checked_at": "2026-12-29"
@@ -5699,7 +5512,7 @@
 "title": "은행원도 용꿈을 꾸나요",
 "url": "https://ridibooks.com/books/6188000001",
 "low": 1.7,
-"n": 10865,
+"n": 10866,
 "avg": 4.9,
 "neg": 4,
 "checked_at": "2026-12-29"
@@ -5726,7 +5539,7 @@
 "title": "버그 잡는 수위님",
 "url": "https://ridibooks.com/books/2107160618",
 "low": 0.5,
-"n": 1995,
+"n": 1996,
 "avg": 4.9,
 "neg": 3,
 "checked_at": "2026-12-29"
@@ -5762,7 +5575,7 @@
 "title": "B급 공무원과 말랑한 비상식량",
 "url": "https://ridibooks.com/books/3403006104",
 "low": 0.2,
-"n": 1964,
+"n": 1967,
 "avg": 4.9,
 "neg": 0,
 "checked_at": "2026-12-29"
