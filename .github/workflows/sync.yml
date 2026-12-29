@@ -19,6 +19,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # 正常 1~2 分钟；飞书接口卡住时别让任务挂到 6 小时上限
     steps:
       - uses: actions/checkout@v4
 
