@@ -198,6 +198,8 @@ def probe_kakao(series_id, single_override=""):
     mod_full = None
     sortopt_mod = None
     input_ctx = []
+    sorttype_ctx = []
+    m91830 = None
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -240,11 +242,19 @@ def probe_kakao(series_id, single_override=""):
         if sortopt_mod is None and "44964:function" in js:
             i4 = js.find("44964:function")
             sortopt_mod = js[i4:i4 + 2400]
-        if len(input_ctx) < 6:
+        if len(input_ctx) < 24:
             for m in re.finditer(r"commentListInput", js):
-                input_ctx.append(js[max(0, m.start() - 450):m.start() + 450])
-                if len(input_ctx) >= 6:
+                input_ctx.append(js[max(0, m.start() - 420):m.start() + 420])
+                if len(input_ctx) >= 24:
                     break
+        if len(sorttype_ctx) < 16:
+            for m in re.finditer(r"sortType:", js):
+                sorttype_ctx.append(js[max(0, m.start() - 240):m.start() + 260])
+                if len(sorttype_ctx) >= 16:
+                    break
+        if m91830 is None and "91830:function" in js:
+            i9 = js.find("91830:function")
+            m91830 = js[i9:i9 + 2400]
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -307,9 +317,27 @@ def probe_kakao(series_id, single_override=""):
         for c in sortopt_ctx[:4]:
             print("      >>>", c.replace("\n", " ")[:840])
     if input_ctx:
-        print("\n    [Kakao] 全 bundle 里 commentListInput 出现处（最多 6 段，看请求体字段怎么拼）：")
-        for c in input_ctx[:6]:
-            print("      >>>", c.replace("\n", " ")[:900])
+        print("\n    [Kakao] 全 bundle 里 commentListInput 出现处（排除 queryKey/getKey 的，最多 10 段）：")
+        shown = 0
+        for c in input_ctx:
+            cc = c.replace("\n", " ")
+            if "getKey" in cc or "queryKey" in cc:
+                continue
+            print("      >>>", cc[:860])
+            shown += 1
+            if shown >= 10:
+                break
+        if shown == 0:
+            print("      （全都带 queryKey/getKey，直接看前 4 段）")
+            for c in input_ctx[:4]:
+                print("      >>>", c.replace("\n", " ")[:860])
+    if sorttype_ctx:
+        print("\n    [Kakao] 全 bundle 里 sortType: 出现处（看 sortType 的取值从哪来，最多 16 段）：")
+        for c in sorttype_ctx[:16]:
+            print("      >>>", c.replace("\n", " ")[:520])
+    if m91830:
+        print("\n    [Kakao] 模块 91830（请求封装 g.d，看它自动加了哪些 header / 参数，截 2400 字）：")
+        print("      >>>", m91830.replace("\n", " "))
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -475,6 +503,21 @@ def probe_naver(product_no):
                 n_st += 1
                 if n_st >= 14:
                     break
+            # 组件真正在用的评论客户端是 t.post.xxx(...)（上轮看到 post.topPosts({pageId, count}) 和 post.childPosts({postId, sort:"oldest", ...}, {prevSize,nextSize})）
+            print("      wcc JS 里 .post.xxx( 调用处（组件真实调用的评论接口 + 参数，最多 18 段）：")
+            n_pc = 0
+            for m3 in re.finditer(r"\.post\.[A-Za-z]+\(", jw):
+                print("      >>>", jw[max(0, m3.start() - 260):m3.start() + 300].replace("\n", " "))
+                n_pc += 1
+                if n_pc >= 18:
+                    break
+            print("      wcc JS 里 childPosts / nextSize / prevSize 出现处（看参数结构，最多 10 段）：")
+            n_cp = 0
+            for m3 in re.finditer(r"childPosts|nextSize|prevSize", jw):
+                print("      >>>", jw[max(0, m3.start() - 420):m3.start() + 420].replace("\n", " "))
+                n_cp += 1
+                if n_cp >= 10:
+                    break
             break
     base = "https://series.naver.com" + pre
     hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
@@ -500,6 +543,8 @@ def probe_naver(product_no):
         ("post-feed?page=0&pageSize=20&sort=RECENT", pf + "?page=0&pageSize=20&sort=RECENT"),
         ("post-feed?size=20&sort=RECENT&cursor=", pf + "?size=20&sort=RECENT&cursor=0"),
         ("top-posts?page=0&size=20&sort=RECENT", base + f"v1/page/{pu}/top-posts?page=0&size=20&sort=RECENT"),
+        ("top-posts?count=20（JS 里 topPosts({pageId,count}) 的参数）", base + f"v1/page/{pu}/top-posts?count=20"),
+        ("post-feed?count=20", pf + "?count=20"),
         ("v1/pages/activity/count/?pageIds", base + f"v1/pages/activity/count/?pageIds={pu}"),
     ]
     print("    Naver 评论组件接口试探（v1/page & v1/post-feed）：")
