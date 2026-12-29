@@ -734,6 +734,195 @@ def fetch_reviews(book_id, pages=2, recent_pages=1, like_pages=1, per_page=20, s
     return out, summary
 
 
+# ---------------- 跨平台评论（KakaoPage / Naver Series） ----------------
+# 两家都是免登录网页评论区，2026-12 实测：
+#  KakaoPage: POST bff-page.kakao.com/api/gateway/api/v8/store/community/list/comment，必须 form-urlencoded
+#             （发 JSON 一律 400 api_common_fail）；body: seriesid / page / sort_opt(latest|like，缺省 like)
+#             + 翻页游标 last_comment_uid / last_like_count / last_created_dt（只传 page 会返回同一页）。
+#  Naver:     作品详情页里 WebtoonCommonComment 配置给出 pageId=novel_<contentsNo>，
+#             GET series.naver.com/comment/api/community/v2/posts?pageId=…[&cursor=…]（头 Service-Ticket-Id: series_novel），
+#             pagination.next 当 cursor（要 URL-encode）；回复在 v2/post/{id}/child-posts。
+
+KAKAO_COMMENT_API = "https://bff-page.kakao.com/api/gateway/api/v8/store/community/list/comment"
+NAVER_COMMENT_API = "https://series.naver.com/comment/api/community/"
+
+
+def _platform_req(url, headers=None, form_data=None, timeout=25, tries=3):
+    """跨平台评论接口的小请求器：form_data 非空 → POST form-urlencoded，否则 GET；返回解析后的 JSON。"""
+    last = None
+    for t in range(tries):
+        try:
+            hdrs = {"User-Agent": UA, "Accept": "application/json", **(headers or {})}
+            body = None
+            if form_data is not None:
+                hdrs["Content-Type"] = "application/x-www-form-urlencoded"
+                body = urllib.parse.urlencode({k: v for k, v in form_data.items() if v is not None}).encode("utf-8")
+            req = urllib.request.Request(url, data=body, headers=hdrs, method=("POST" if body is not None else "GET"))
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as e:
+            last = e
+            time.sleep(1.0 + t * 1.0)
+    raise RuntimeError(f"请求失败 {url[:90]} → {last}")
+
+
+def fetch_kakao_comments(series_id, sort="latest", max_pages=1, sleep_s=0.3):
+    """抓 KakaoPage 整部作品的评论（不带 singleid = 作品级评论，不是单话评论）。
+       sort: latest（최신순）| like（좋아요순）。返回 (items, total_count)。
+       item: {platform:'kakao', sort, text, likes, replies, is_best, title(话名), date, uid}"""
+    sid = int(series_id)
+    kh = {"Origin": "https://page.kakao.com", "Referer": f"https://page.kakao.com/content/{sid}"}
+    items, seen, total = [], set(), 0
+    cursor, page = {}, 0
+    for _ in range(max(0, max_pages)):
+        payload = {"seriesid": sid, "page": page, "sort_opt": sort, **cursor}
+        j = _platform_req(KAKAO_COMMENT_API, kh, form_data=payload)
+        cl = j.get("comment_list") or []
+        total = int(j.get("total_count") or total or 0)
+        if not cl:
+            break
+        new_n = 0
+        for c in cl:
+            uid = c.get("comment_uid")
+            if uid in seen:
+                continue
+            seen.add(uid)
+            text = str(c.get("comment") or "").strip()
+            if not text:
+                continue
+            new_n += 1
+            items.append({"platform": "kakao", "sort": sort, "text": text,
+                          "likes": int(c.get("like_count") or 0), "replies": int(c.get("reply_count") or 0),
+                          "is_best": bool(c.get("is_best")), "title": str(c.get("title") or "").strip(),
+                          "date": str(c.get("create_dt") or "")[:10], "uid": uid})
+        if not new_n or j.get("is_end"):
+            break
+        last = cl[-1]
+        dt = str(last.get("create_dt") or "")
+        if "T" in dt:  # "2020-02-11T06:39:30+09:00" → "2020-02-11 06:39:30"（KST，和页面 getNextPageParam 一致）
+            dt = dt[:19].replace("T", " ")
+        cursor = {"last_comment_uid": last.get("comment_uid"), "last_like_count": last.get("like_count"),
+                  "last_created_dt": dt}
+        page += 1
+        time.sleep(sleep_s)
+    return items, total
+
+
+def _naver_post_item(p):
+    text = str(p.get("body") or "").strip()
+    if not text:
+        return None
+    likes = dislikes = 0
+    for rx in (p.get("reactions") or []):
+        for em in (rx.get("emotions") or []):
+            eid = em.get("emotionId")
+            if eid == "like":
+                likes += int(em.get("count") or 0)
+            elif eid == "dislike":
+                dislikes += int(em.get("count") or 0)
+    try:
+        date = datetime.fromtimestamp(int(p.get("createdAt")) / 1000, KST).strftime("%Y-%m-%d")
+    except Exception:
+        date = ""
+    return {"platform": "naver", "sort": "newest", "text": text, "likes": likes, "dislikes": dislikes,
+            "replies": int(p.get("childPostCount") or 0), "title": "", "date": date, "uid": p.get("id")}
+
+
+def fetch_naver_comments(product_no, max_pages=1, with_replies=True, sleep_s=0.25):
+    """抓 Naver Series 作品主页评论区（v2/posts，最新在前，cursor 翻页）。
+       返回 (items, root_post_count)。item: {platform:'naver', sort:'newest', text, likes, dislikes, replies, date, uid, reply_texts?}"""
+    detail_url = NAVER_DETAIL.format(no=product_no)
+    det = plain_get(detail_url, headers={"Referer": "https://series.naver.com/"})
+    m = re.search(r"groupId:\s*['\"](novel_\d+)['\"]\s*,\s*pageId:\s*['\"](novel_\d+)['\"]", det)
+    if not m:
+        raise RuntimeError("Naver 详情页里没找到评论区 pageId（WebtoonCommonComment）")
+    pid = m.group(2)  # novel_<contentsNo>
+    tick = re.search(r"Service-Ticket-Id['\"]?\s*:\s*['\"]([^'\"]+)['\"]", det)
+    hdr = {"Service-Ticket-Id": tick.group(1) if tick else "series_novel", "Referer": detail_url}
+    base = NAVER_COMMENT_API + "v2/posts?pageId=" + urllib.parse.quote(pid)
+    items, seen, total, cursor = [], set(), 0, None
+    for _ in range(max(0, max_pages)):
+        url = base + ("&cursor=" + urllib.parse.quote(cursor, safe="") if cursor else "")
+        j = _platform_req(url, hdr)
+        if j.get("status") != "success":
+            break
+        r = j.get("result") or {}
+        total = int(r.get("rootPostCount") or r.get("postCount") or total or 0)
+        for p in (r.get("posts") or []):
+            it = _naver_post_item(p)
+            if it and it["uid"] not in seen:
+                seen.add(it["uid"])
+                items.append(it)
+        cursor = (r.get("pagination") or {}).get("next")
+        if not cursor:
+            break
+        time.sleep(sleep_s)
+    if with_replies:
+        for it in items:
+            if not it.get("replies"):
+                continue
+            try:
+                rj = _platform_req(NAVER_COMMENT_API + f"v2/post/{it['uid']}/child-posts"
+                                   "?prevSize=0&nextSize=20&sort=oldest&displayBlindCommentAsService=false", hdr)
+                rp = (rj.get("result") or {}).get("posts") or []
+                it["reply_texts"] = [str(x.get("body") or "").strip() for x in rp
+                                     if str(x.get("body") or "").strip()][:3]
+            except Exception:
+                pass
+            time.sleep(sleep_s)
+    return items, total
+
+
+def _find_dict_with(obj, keys):
+    """递归找第一个同时包含 keys 的 dict（overview JSON 层级很深用）。"""
+    if isinstance(obj, dict):
+        if all(k in obj for k in keys):
+            return obj
+        for v in obj.values():
+            r = _find_dict_with(v, keys)
+            if r:
+                return r
+    elif isinstance(obj, list):
+        for v in obj:
+            r = _find_dict_with(v, keys)
+            if r:
+                return r
+    return None
+
+
+def fetch_kakao_rating(series_id):
+    """KakaoPage 作品评分：overview 里的 rating_sum / rating_count（10 分制）。
+       返回 {platform:'kakao', avg, scale:10, count} 或 None（抓不到不影响主流程）。"""
+    sid = int(series_id)
+    j = _platform_req(f"https://bff-page.kakao.com/api/gateway/api/v1/content/overview?series_id={sid}",
+                      {"Origin": "https://page.kakao.com", "Referer": f"https://page.kakao.com/content/{sid}"})
+    sp = _find_dict_with(j, ["rating_sum", "rating_count"]) or {}
+    try:
+        rs = float(sp.get("rating_sum") or 0)
+        rc = int(sp.get("rating_count") or 0)
+    except Exception:
+        return None
+    if rc <= 0 or rs <= 0:
+        return None
+    return {"platform": "kakao", "avg": round(rs / rc, 2), "scale": 10, "count": rc}
+
+
+def fetch_naver_rating(product_no):
+    """Naver Series 作品评分：详情页 div.score_area 里的 <em>9.9</em>（10 分制；页面不公开评分人数 → count=0，
+       rules 里按 crossMaxWeight 封顶折算）。返回 {platform:'naver', avg, scale:10, count:0} 或 None。"""
+    det = plain_get(NAVER_DETAIL.format(no=product_no), headers={"Referer": "https://series.naver.com/"})
+    m = re.search(r'class="score_area"[\s\S]{0,400}?<em>\s*([\d.]+)\s*</em>', det)
+    if not m:
+        return None
+    try:
+        avg = float(m.group(1))
+    except Exception:
+        return None
+    if avg <= 0:
+        return None
+    return {"platform": "naver", "avg": avg, "scale": 10, "count": 0}
+
+
 def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh="", zh_src=""):
     bid = str(book.get("book_id"))
     cats = [c.get("name") for c in (book.get("categories") or []) if c.get("name")]
@@ -780,6 +969,8 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
         "alt_versions": alt_versions or [],
         # 审核页填写区要用：其它平台的同名作品（自动匹配）、预填的中文译名（manual = zh_hints.json，mt = 机器翻译）
         "platform_hits": hits or [],
+        # 跨平台评论补抓（KakaoPage / Naver Series 网页评论区，同名且作者对得上的才抓；空 = 没抓到/没匹配）
+        "platform_reviews": {},
         "title_zh_hint": zh or "",
         "hint_src": zh_src or "",
     }
@@ -939,7 +1130,7 @@ def collect_candidates(a):
         if decisions.get(str(orig_bid)) == "pending" or decisions.get(str(bid)) == "pending":
             c["prev_pending"] = True
         cands.append(c)
-        q = c["ratings"][0] if c["ratings"] else None
+        q = next((x for x in (c.get("ratings") or []) if (x.get("platform") or "ridi") == "ridi"), None)
         n_low = sum(1 for r in reviews if r.get("sort") == "rating_asc")
         n_like = sum(1 for r in reviews if r.get("sort") == "like")
         n_new = len(reviews) - n_low - n_like
@@ -970,6 +1161,62 @@ def collect_candidates(a):
                         print(f"  ! {name} 连续失败 {streak[name]} 次，本轮后面不再查它")
                 time.sleep(0.3)
             c["platform_hits"] = hits
+            # 跨平台评分（口碑参考）：同名且作者对得上的小说，抓 Naver / KakaoPage 的作品评分加入 ratings
+            # （10 分制原样存，filter_rules 里折算成 5 分制、每平台封顶 crossMaxWeight 后计入评分池）
+            if hits:
+                pra = []
+                for h in hits:
+                    if h.get("kind") != "novel" or not h.get("exact"):
+                        continue
+                    try:
+                        if h.get("platform") == "KakaoPage" and not any(x.get("platform") == "kakao" for x in pra):
+                            mk = re.search(r"/content/(\d+)", h.get("url") or "")
+                            if mk:
+                                rt = fetch_kakao_rating(mk.group(1))
+                                if rt:
+                                    pra.append(rt)
+                        elif h.get("platform") == "NaverSeries" and not any(x.get("platform") == "naver" for x in pra):
+                            mn = re.search(r"productNo=(\d+)", h.get("url") or "")
+                            if mn:
+                                rt = fetch_naver_rating(mn.group(1))
+                                if rt:
+                                    pra.append(rt)
+                    except Exception as ex:
+                        print(f"  ! [{i}/{len(cands)}] {c['title_ko']} {h.get('platform')} 评分抓取失败（跳过）: {ex}")
+                    time.sleep(0.2)
+                if pra:
+                    c.setdefault("ratings", []).extend(pra)
+                    print(f"  · {c['title_ko']}：跨平台评分 " + "、".join(
+                        f"{x['platform']} {x['avg']}/{x['scale']}" + (f"（{x['count']}人）" if x.get("count") else "（人数未公开）")
+                        for x in pra))
+            # 跨平台评论补抓：只对「同名且作者对得上」的小说（kind=novel & exact）抓网页评论区
+            # （KakaoPage：最新 + 最多赞 各 N 页；Naver：最新 N 页 + 有回复的主帖顺带抓前 3 条回复）
+            if getattr(a, "platform_pages", 0) and hits:
+                pr = {}
+                for h in hits:
+                    if h.get("kind") != "novel" or not h.get("exact"):
+                        continue
+                    try:
+                        if h.get("platform") == "KakaoPage" and "kakao" not in pr:
+                            mk = re.search(r"/content/(\d+)", h.get("url") or "")
+                            if not mk:
+                                continue
+                            like_items, tot = fetch_kakao_comments(mk.group(1), "like", max_pages=a.platform_pages)
+                            latest_items, _ = fetch_kakao_comments(mk.group(1), "latest", max_pages=a.platform_pages)
+                            pr["kakao"] = {"total": tot, "url": h.get("url"), "like": like_items, "latest": latest_items}
+                            print(f"  · {c['title_ko']}：KakaoPage 评论 {len(like_items)}+{len(latest_items)} 条（全站 {tot} 条）")
+                        elif h.get("platform") == "NaverSeries" and "naver" not in pr:
+                            mn = re.search(r"productNo=(\d+)", h.get("url") or "")
+                            if not mn:
+                                continue
+                            items_n, tot_n = fetch_naver_comments(mn.group(1), max_pages=a.platform_pages)
+                            pr["naver"] = {"total": tot_n, "url": h.get("url"), "newest": items_n}
+                            print(f"  · {c['title_ko']}：Naver Series 评论 {len(items_n)} 条（主帖 {tot_n} 条）")
+                    except Exception as ex:
+                        print(f"  ! [{i}/{len(cands)}] {c['title_ko']} {h.get('platform')} 评论抓取失败（跳过）: {ex}")
+                    time.sleep(0.2)
+                if pr:
+                    c["platform_reviews"] = pr
 
     # 中文译名预填：人工 zh_hints.json 优先，没有的用机器翻译；都只是参考，审核时可改
     hints = load_zh_hints(Path(__file__).resolve().parent)
@@ -1406,7 +1653,7 @@ SCRIPT = r"""
   function saveAi(){ try{ localStorage.setItem(AI_KEY, JSON.stringify(ai)); }catch(e){} }
   function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(ch){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]; }); }
   var AI_PROMPT=[
-    '【任务】你在帮我审核韩国网络小说候选。下面给了规则粗筛的判定和 Ridi 读者评论原文。',
+    '【任务】你在帮我审核韩国网络小说候选。下面给了规则粗筛的判定和读者评论原文（Ridi 为主，部分书带 KakaoPage / Naver Series 评论，标签会注明）。',
     '请只根据评论原文（和简介）判断这本书有没有下面这些雷点，只输出一个 JSON 数组，不要输出任何解释文字或 Markdown 代码块。',
     '',
     '雷点口径：',
@@ -1427,7 +1674,7 @@ SCRIPT = r"""
     L.push('评论（序号 星级 赞数 标签 原文）：');
     (pk.reviews||[]).forEach(function(r,i){
       var star=(r[0]==null?'无分':r[0]+'★');
-      L.push('['+(i+1)+'] '+star+' 赞'+r[1]+' '+(r[3]==='low'?'低分':(r[3]==='like'?'高赞':'最新'))+' '+r[2]);
+      L.push('['+(i+1)+'] '+star+' 赞'+r[1]+' '+(r[3]==='low'?'低分':(r[3]==='like'?'高赞':((r[3]&&r[3]!=='recent')?r[3]:'最新')))+' '+r[2]);
     });
     return L.join('\n');
   }
@@ -1586,7 +1833,7 @@ def archive_candidates(state, cands, items):
         rid = str(c.get("ridi_id") or "")
         if not rid:
             continue
-        q = (c.get("ratings") or [{}])[0]
+        q = next((x for x in (c.get("ratings") or []) if isinstance(x, dict) and (x.get("platform") or "ridi") == "ridi"), None) or {}
         arch["ridi:" + rid] = {
             "platform": "ridi", "id": rid,
             "title_ko": c.get("title_ko", ""),
@@ -1880,6 +2127,18 @@ def build_pack_data(cands, items):
                 rt = None
             revs.append([rt, int(r.get("likes") or 0), t[:300],
                          {"rating_asc": "low", "like": "like"}.get(r.get("sort") or "", "recent")])
+        # 跨平台评论也塞进评论包（标签直接写「Kakao·最多赞」这类文字，AI 只当补充证据）
+        pr = c.get("platform_reviews") or {}
+        if isinstance(pr, dict):
+            for pk, plab, sorts in (("kakao", "Kakao", (("like", "最多赞"), ("latest", "最新"))),
+                                    ("naver", "Naver", (("newest", "最新"),))):
+                d = pr.get(pk) or {}
+                for sk, stag in sorts:
+                    for r in (d.get(sk) or []):
+                        t = str(r.get("text") or "").strip()
+                        if not t:
+                            continue
+                        revs.append([None, int(r.get("likes") or 0), t[:300], f"{plab}·{stag}"])
         packs[cid] = {
             "id": cid, "title": c.get("title_ko", ""), "category": c.get("category", ""),
             "authors": c.get("authors") or [], "desc": (c.get("description") or "")[:800],
@@ -1919,15 +2178,54 @@ def recycle_card_html(i, e, deriv_options=()):
 </article>"""
 
 
+def platform_reviews_html(c):
+    """跨平台评论（KakaoPage / Naver Series）：和 Ridi 评论证据分开展示（规则引擎只用 Ridi 评论，不改判定）。"""
+    pr = c.get("platform_reviews") or {}
+    if not isinstance(pr, dict) or not pr:
+        return ""
+    head, blocks, total = [], [], 0
+    specs = (("kakao", "KakaoPage", (("like", "最多赞"), ("latest", "最新"))),
+             ("naver", "Naver Series", (("newest", "最新"),)))
+    for key, label, sorts in specs:
+        d = pr.get(key) or {}
+        if not d:
+            continue
+        n = sum(len(d.get(s) or []) for s, _ in sorts)
+        if not n:
+            continue
+        total += n
+        head.append(f"{label} {n} 条（全站 {int(d.get('total') or 0)} 条）")
+        rows = []
+        for s, tag in sorts:
+            its = list(d.get(s) or [])
+            if key == "naver":  # Naver 只有最新序（无按赞排序）：展示时挑赞高的前 5 条
+                its = sorted(its, key=lambda x: -int(x.get("likes") or 0))[:5]
+            for r in its[:5]:
+                extra = f' · 回复{int(r.get("replies") or 0)}' if r.get("replies") else ""
+                dis = f' 踩{int(r.get("dislikes") or 0)}' if r.get("dislikes") else ""
+                ttl = f'·{esc(str(r.get("title") or "")[:24])} ' if r.get("title") else ""
+                rows.append(f'<div><span class="k">{label}·{tag}</span> 赞{int(r.get("likes") or 0)}{dis}{extra} · '
+                            f'{ttl}{esc(str(r.get("text") or "")[:130])}</div>')
+                if r.get("reply_texts"):
+                    rows.append(f'<div><span class="k">{label}·回复</span> '
+                                f'{esc(" / ".join(r["reply_texts"][:2])[:160])}</div>')
+        blocks.append("".join(rows))
+    if not total:
+        return ""
+    return (f'<details class="evd"><summary>其他平台评论（来源：KakaoPage / Naver Series）{"；".join(head)}'
+            f'（点开看抽样原文；只作参考，不参与规则判定）</summary><div class="ev">{"".join(blocks)}</div></details>')
+
+
 def card_html(i, c, s, deriv_options=()):
     v = s.get("verdict", "")
     q = s.get("quality") or {}
     sig = q.get("signals") or {}
-    rating = (c.get("ratings") or [{}])[0]
+    _rts = [x for x in (c.get("ratings") or []) if isinstance(x, dict)]
+    rating = next((x for x in _rts if (x.get("platform") or "ridi") == "ridi"), None) or (_rts[0] if _rts else {})
     rows = form_rows(c.get("platform_hits"), deriv_options)
     evidence = flat_evidence(s)
     hits = []
-    for tag, key in (("Ridi·文笔", "writingHits"), ("Ridi·套路", "clicheHits"), ("Ridi·更新", "updateHits")):
+    for tag, key in (("文笔差评", "writingHits"), ("套路差评", "clicheHits"), ("更新问题", "updateHits")):
         for line in (q.get(key) or [])[:3]:
             hits.append(f'<div><span class="k">{tag}</span> {esc(line)}</div>')
 
@@ -1947,10 +2245,19 @@ def card_html(i, c, s, deriv_options=()):
         dist = rating.get("dist")
         if dist and sum(dist):
             low = f'，1~2 星占比 {round((dist[0] + dist[1]) * 100 / sum(dist), 1)}%'
-        stats = (f'<div class="stats">Ridi 评分 <b>{rating["avg"]:.2f}</b> / 5（{rating["count"]} 人{low}）'
-                 + (f'；贝叶斯修正后 <b>{sig["shrunk"]}</b>' if sig.get("shrunk") is not None else "") + "</div>")
+        main_stats = (f'Ridi 评分 <b>{rating["avg"]:.2f}</b> / 5（{rating["count"]} 人{low}）'
+                      + (f'；贝叶斯修正后 <b>{sig["shrunk"]}</b>' if sig.get("shrunk") is not None else ""))
     else:
-        stats = '<div class="stats">Ridi 暂无评分</div>'
+        main_stats = 'Ridi 暂无评分'
+    plat_bits = []
+    for rt in _rts:
+        if rt is rating or (rt.get("platform") or "") not in ("kakao", "naver") or rt.get("avg") is None:
+            continue
+        nm = {"kakao": "KakaoPage", "naver": "Naver Series"}.get(rt.get("platform"), rt.get("platform"))
+        cnt = f"（{esc(rt.get('count'))} 人）" if rt.get("count") else ""
+        plat_bits.append(f'{esc(nm)} <b>{esc(rt["avg"])}</b>/{esc(rt.get("scale", 5))}{cnt}')
+    plat_txt = (" · 跨平台（折算计入口碑）：" + " · ".join(plat_bits)) if plat_bits else ""
+    stats = f'<div class="stats">{main_stats}{plat_txt}</div>'
 
     old_flag = ' <span class="badge v-wait">老书/修订版</span>' if sig.get("old_reissue") else ""
     if c.get("prev_verdict"):
@@ -1970,8 +2277,8 @@ def card_html(i, c, s, deriv_options=()):
     rv_counts = f"共抓取 {len(rv)} 条（低分 {rv_low} / 最新 {rv_new} / 高赞 {rv_like}）"
     ev_html = ""
     if evidence or hits:
-        ev_html = (f'<details class="evd"><summary>评论证据（来源：Ridi 评论）{len(evidence) + len(hits)} 条 · {rv_counts}（点开看原文）</summary><div class="ev">'
-                   + "".join(f'<div><span class="k">Ridi 命中</span> {esc(x)}</div>' for x in evidence[:4]) + "".join(hits)
+        ev_html = (f'<details class="evd"><summary>评论证据（Ridi + KakaoPage / Naver 跨平台评论）{len(evidence) + len(hits)} 条 · {rv_counts}（点开看原文）</summary><div class="ev">'
+                   + "".join(f'<div><span class="k">命中</span> {esc(x)}</div>' for x in evidence[:4]) + "".join(hits)
                    + "</div></details>")
     elif rv:
         sample = [r for r in rv if r.get("sort") == "like"][:2] + [r for r in rv if r.get("sort") == "rating_asc"][:3]
@@ -1986,6 +2293,7 @@ def card_html(i, c, s, deriv_options=()):
                    f'<div class="ev">{"".join(srows)}</div></details>')
     else:
         ev_html = '<div class="sub" style="font-size:12.5px;margin:0 0 8px">评论：本次未抓到 Ridi 评论（接口失败或本书暂无评论）</div>'
+    ev_html += platform_reviews_html(c)
     decide = ('<div class="decide"><button class="btn keep" data-v="keep">保留</button>'
               '<button class="btn del" data-v="del">删除</button></div>')
     ah_html = author_history_html(c.get("author_history"), s)
@@ -2221,6 +2529,9 @@ def main():
     ap.add_argument("--recheck", type=int, default=0,
                     help="把档案里最近抓过的 N 本重新按完整候选审一遍（上一轮没审完 / 审核页过期时用；0=不重审）")
     ap.add_argument("--no-cross", action="store_true", help="不去 Naver / KakaoPage 搜同名作品（默认会搜）")
+    ap.add_argument("--platform-pages", type=int, default=1,
+                    help="跨平台评论补抓页数：同名同作者的 KakaoPage（最新+最多赞 各 N 页，25 条/页）/"
+                         "Naver Series（最新 N 页，30 条/页 + 有回复的主帖前 3 条回复）；0 = 不抓（默认 1）")
     ap.add_argument("--no-author", action="store_true",
                     help="不查作者其他作品（默认会对 待定/收/优先收 的候选查作者历史；言情分类→标红并降为待定）")
     ap.add_argument("--no-mt", action="store_true", help="不用机器翻译预填中文书名（默认 zh_hints.json 里没有的书会机器翻译）")
