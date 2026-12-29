@@ -1,4 +1,4 @@
-name: Screen Candidates (Ridi 奇幻榜 → 粗筛 → 审核页)
+name: Manual Task
 
 on:
   workflow_dispatch:

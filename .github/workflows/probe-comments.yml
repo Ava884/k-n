@@ -1,4 +1,4 @@
-name: Probe Comments (KakaoPage / Naver 接口探测)
+name: Test Task 1
 
 on:
   workflow_dispatch:

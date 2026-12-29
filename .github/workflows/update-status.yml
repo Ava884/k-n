@@ -1,4 +1,4 @@
-name: Update Book Status
+name: Daily Check
 
 on:
   schedule:

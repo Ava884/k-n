@@ -1,4 +1,4 @@
-name: Platform Probe (平台接口连通性诊断)
+name: Test Task 2
 
 on:
   workflow_dispatch:

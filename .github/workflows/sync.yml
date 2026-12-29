@@ -1,4 +1,4 @@
-name: Sync from Feishu
+name: Scheduled Sync
 
 on:
   schedule:
