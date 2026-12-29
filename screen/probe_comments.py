@@ -197,6 +197,7 @@ def probe_kakao(series_id, single_override=""):
     mod_dump = None
     mod_full = None
     sortopt_mod = None
+    input_ctx = []
     for s in scripts[:30]:
         st2, js = get(s, KAKAO_HDRS, timeout=40, tries=1)
         if st2 != 200 or not js:
@@ -239,6 +240,11 @@ def probe_kakao(series_id, single_override=""):
         if sortopt_mod is None and "44964:function" in js:
             i4 = js.find("44964:function")
             sortopt_mod = js[i4:i4 + 2400]
+        if len(input_ctx) < 6:
+            for m in re.finditer(r"commentListInput", js):
+                input_ctx.append(js[max(0, m.start() - 450):m.start() + 450])
+                if len(input_ctx) >= 6:
+                    break
         low = js.lower()
         for key in ("한줄평", "댓글", "comment", "review", "rating"):
             start = 0
@@ -273,7 +279,7 @@ def probe_kakao(series_id, single_override=""):
             print("      >>>", mod_full[ic:ic + 2600].replace("\n", " "))
         print("\n    [Kakao] module 69498 里所有 T(...) 调用处（排除 function T 定义本身）：")
         n_t = 0
-        for m in re.finditer(r"[\s(]T\(", mod_full):
+        for m in re.finditer(r"(?:^|[^\w$.])T\(", mod_full):
             pre = mod_full[max(0, m.start() - 14):m.start() + 3]
             if "function T(" in pre:
                 continue
@@ -282,6 +288,16 @@ def probe_kakao(series_id, single_override=""):
             if n_t >= 8:
                 break
         print(f"      （共找到 {n_t} 处 T( 调用）")
+        # infiniteCommentList 用的是 t.commentListInput；找它在哪构造（那里有 seriesId/productId/sortType/orderBy 的实际取值）
+        print("\n    [Kakao] commentListInput 的构造处（module 69498 里）：")
+        n_c = 0
+        for m in re.finditer(r"commentListInput", mod_full):
+            print("      >>>", mod_full[max(0, m.start() - 420):m.start() + 420].replace("\n", " "))
+            n_c += 1
+            if n_c >= 6:
+                break
+        if n_c == 0:
+            print("      （module 69498 里没有，到整个 bundle 里找）")
     # sortOptVo -> {…} 的映射模块（44964），看排序选项对象有哪些字段（param/type/title…）
     if sortopt_mod:
         print("\n    [Kakao] sortOptVo 映射模块（module 44964）源码（截 1600 字）：")
@@ -290,6 +306,10 @@ def probe_kakao(series_id, single_override=""):
         print("\n    [Kakao] 全 bundle 里 sort_opt_list / sortOptList 相关（最多 4 段）：")
         for c in sortopt_ctx[:4]:
             print("      >>>", c.replace("\n", " ")[:840])
+    if input_ctx:
+        print("\n    [Kakao] 全 bundle 里 commentListInput 出现处（最多 6 段，看请求体字段怎么拼）：")
+        for c in input_ctx[:6]:
+            print("      >>>", c.replace("\n", " ")[:900])
     print(f"\n    扒到 {len(set(gql_ctx))} 个 GraphQL 操作名：")
     for g in sorted(set(gql_ctx))[:30]:
         print("      ", g)
@@ -440,6 +460,21 @@ def probe_naver(product_no):
             print("      wcc JS 里 post-feed 相关（±220 字，最多 12 段）：")
             for m3 in list(re.finditer(r"post-feed", jw))[:12]:
                 print("      >>>", jw[max(0, m3.start() - 120):m3.start() + 220].replace("\n", " "))
+            # 关键：组件里调用 pagePostFeeds / topPosts 时传的对象 → 就是 post-feed 接口的真实 query 参数
+            print("      wcc JS 里 pagePostFeeds / topPosts 的调用处（±420 字，最多 10 段）：")
+            n_pf = 0
+            for m3 in re.finditer(r"pagePostFeeds|topPosts", jw):
+                print("      >>>", jw[max(0, m3.start() - 420):m3.start() + 420].replace("\n", " "))
+                n_pf += 1
+                if n_pf >= 10:
+                    break
+            print("      wcc JS 里 sort: / sortType: / filter: 出现处（±170 字，最多 14 段）：")
+            n_st = 0
+            for m3 in re.finditer(r"sortType:|sort:|filter:", jw):
+                print("      >>>", jw[max(0, m3.start() - 170):m3.start() + 170].replace("\n", " "))
+                n_st += 1
+                if n_st >= 14:
+                    break
             break
     base = "https://series.naver.com" + pre
     hdr = dict(NAVER_HDRS, **{"Service-Ticket-Id": tick, "Accept": "application/json",
@@ -450,19 +485,22 @@ def probe_naver(product_no):
     # 上一轮 groupId&pageId&page=1&size=20 报 E400_EMPTY_PARAMETER（路径对了，少了必填参数），这轮换参数名多试几种
     # 评论(帖子)接口候选：v1/page/{pageId}（页面信息）、v1/page/{pageId}/posts、v1/post-feed/page/{pageId} 等
     pu = urllib.parse.quote(pid)
+    pf = base + f"v1/post-feed/page/{pu}"
     api_tries = [
-        ("GET v1/page/{pageId}", base + f"v1/page/{pu}"),
-        ("GET v1/pages?pageIds", base + f"v1/pages?pageIds={pu}"),
-        ("GET v1/post-feed/page/{pageId} 无参数", base + f"v1/post-feed/page/{pu}"),
-        ("GET v1/post-feed/page/{pageId}?page=0&size=20", base + f"v1/post-feed/page/{pu}?page=0&size=20"),
-        ("GET v1/post-feed/page/{pageId}?pageSize=20", base + f"v1/post-feed/page/{pu}?pageSize=20"),
-        ("GET v1/post-feed/page/{pageId}?size=20&sort=RECENT", base + f"v1/post-feed/page/{pu}?size=20&sort=RECENT"),
-        ("GET v1/post-feed/page/{pageId}?page=0&size=20&sortType=RECENT", base + f"v1/post-feed/page/{pu}?page=0&size=20&sortType=RECENT"),
-        ("GET v1/page/{pageId}/posts 无参数", base + f"v1/page/{pu}/posts"),
-        ("GET v1/page/{pageId}/posts?page=0&size=20", base + f"v1/page/{pu}/posts?page=0&size=20"),
-        ("GET v1/page/{pageId}/posts?size=20&sort=RECENT", base + f"v1/page/{pu}/posts?size=20&sort=RECENT"),
-        ("GET v1/page/{pageId}/top-posts?size=20", base + f"v1/page/{pu}/top-posts?size=20"),
-        ("GET v1/pages/activity/count/?pageIds", base + f"v1/pages/activity/count/?pageIds={pu}"),
+        ("v1/page/{pageId}", base + f"v1/page/{pu}"),
+        ("post-feed 无参数", pf),
+        ("post-feed?sort=RECENT&page=0&size=20", pf + "?sort=RECENT&page=0&size=20"),
+        ("post-feed?sort=RECENT&page=0", pf + "?sort=RECENT&page=0"),
+        ("post-feed?sort=RECENT&size=20", pf + "?sort=RECENT&size=20"),
+        ("post-feed?sort=POPULAR&page=0&size=20", pf + "?sort=POPULAR&page=0&size=20"),
+        ("post-feed?sort=BEST&page=0&size=20", pf + "?sort=BEST&page=0&size=20"),
+        ("post-feed?sort=RECENT&page=0&size=20&filter=ALL", pf + "?sort=RECENT&page=0&size=20&filter=ALL"),
+        ("post-feed?sort=RECENT&page=0&size=20&offset=0", pf + "?sort=RECENT&page=0&size=20&offset=0"),
+        ("post-feed?page=0&pageSize=20", pf + "?page=0&pageSize=20"),
+        ("post-feed?page=0&pageSize=20&sort=RECENT", pf + "?page=0&pageSize=20&sort=RECENT"),
+        ("post-feed?size=20&sort=RECENT&cursor=", pf + "?size=20&sort=RECENT&cursor=0"),
+        ("top-posts?page=0&size=20&sort=RECENT", base + f"v1/page/{pu}/top-posts?page=0&size=20&sort=RECENT"),
+        ("v1/pages/activity/count/?pageIds", base + f"v1/pages/activity/count/?pageIds={pu}"),
     ]
     print("    Naver 评论组件接口试探（v1/page & v1/post-feed）：")
     for tag, u in api_tries:
