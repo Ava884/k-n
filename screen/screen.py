@@ -1138,6 +1138,8 @@ def collect_candidates(a):
     new_taken = len(picked)          # 榜单里挑出的新候选数（页面顶部「这页怎么来的」要显示）
     recheck_taken = 0
     superseded = {}                  # 被并掉的档案书号 → 并到哪个书号（同一本书的两个版本 / 两条档案）
+    decisions = load_decisions(getattr(a, "decisions", "reviewed.json"))   # 只采信 reviewed.json 里点过删除的；没有文件也不影响
+    re_decided = 0                   # 重审时跳过的「已经点过删除 / 保留」的档案书
     if a.recheck > 0:
         arch = state.setdefault("archive", {})
         re_picked, re_by_key = [], {}
@@ -1147,6 +1149,11 @@ def collect_candidates(a):
             e = e or {}
             bid = str(e.get("id") or key.split(":")[-1])
             if not bid or bid in known:
+                continue
+            # 点过「删除」/「保留」的已经审过，不再重审：重审会把它们当成本轮候选，回收站就永远是空的，
+            # 删掉的书还会带着「重审」标记一遍遍回到页面上（只重审没决定的 pending）
+            if decisions.get(bid) in ("del", "keep"):
+                re_decided += 1
                 continue
             # 同一本书在档案里可能有两个书号（不同版本各抓过一次）：只重审最近的一条，另一条并进来
             wk = (base_title(e.get("title_ko")) or norm_title(e.get("title_ko")), norm_title((e.get("authors") or [""])[0]))
@@ -1170,11 +1177,10 @@ def collect_candidates(a):
             re_picked.append({"b": b, "id": bid, "title": b["title"], "rank": 0, "alts": [], "prev": e.get("verdict") or ""})
             time.sleep(0.25)
         recheck_taken = len(re_picked)
-        print(f"[recheck] 重审最近 {recheck_taken} 本已抓过的")
+        print(f"[recheck] 重审最近 {recheck_taken} 本已抓过的" + (f"（跳过 {re_decided} 本已点过删除 / 保留的，它们不重审、删除的进回收站）" if re_decided else ""))
         picked += re_picked
 
     cands = []
-    decisions = load_decisions(getattr(a, "decisions", "reviewed.json"))
     ridi_ed_cache = {}
     for i, e in enumerate(picked, 1):
         b, rk = e["b"], e["rank"]
