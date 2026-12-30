@@ -1027,8 +1027,10 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
     if not count and agg.get("count") and agg.get("score"):
         count, avg = int(agg["count"]), round(float(agg["score"]), 3)
     if not count and vals:
-        count = sum(vals)
-        avg = round(sum((i + 1) * n for i, n in enumerate(vals)) / count, 3)
+        # 分布列表非空但可能全是 0（没人打分 / 接口把计数隐藏了）：总数为 0 时不能拿来当除数
+        total = sum(vals)
+        if total > 0:
+            count, avg = total, round(sum((i + 1) * n for i, n in enumerate(vals)) / total, 3)
     ratings = []
     if count and avg is not None:
         ratings.append({"platform": "ridi", "avg": avg, "scale": 5, "count": count, "dist": vals, "primary": True})
