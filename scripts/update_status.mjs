@@ -197,6 +197,7 @@ export function parseRidi(html, id) {
     scheduleLabel: scheduleText || '(无)',
     lastMs: parseDateKST(lastDateStr),
     lastDateStr,
+    coverUrl: extractCover(ogImage(html)),
   };
 }
 
@@ -222,6 +223,7 @@ export function parseRidiApi(jsonText, id) {
     scheduleLabel: '(接口无课表)',
     lastMs: parseDateKST(lastDateStr),
     lastDateStr,
+    coverUrl: extractCover((md.cover || {}).url),
   };
 }
 
@@ -281,6 +283,8 @@ export function parseKakao(overviewJsonText) {
   const p = String(c.pub_period || '').trim();
   const hasFixedSchedule = Boolean(p && !/비정기|불규칙/.test(p) && (/매일/.test(p) || /[월화수목금토일]/.test(p)));
   const lastDateStr = String(c.last_slide_added_dt || '').slice(0, 10);
+  // 封面字段名没实测过（overview 接口的完整返回里应该有 cover_imageurl 一类）——按已知名字逐个试，都没有就空
+  const pickCover = (...cands) => { for (const x of cands) { if (typeof x === 'string' && x) { const u = extractCover(x); if (u) return u; } } return ''; };
 
   return {
     platform: 'KakaoPage',
@@ -292,6 +296,7 @@ export function parseKakao(overviewJsonText) {
     scheduleLabel: p || '(无)',
     lastMs: parseDateKST(c.last_slide_added_dt),
     lastDateStr,
+    coverUrl: pickCover(c.cover_imageurl, c.imageurl, c.coverImageUrl, c.cover, c.thumbnail),
   };
 }
 
@@ -350,12 +355,32 @@ export async function parseNaver(detailHtml, id, fetchImpl = fetchText) {
     scheduleLabel: statusLabel,
     lastMs,
     lastDateStr,
+    coverUrl: extractCover(ogImage(detailHtml)),
   };
 }
 
 function totalCountSafe(s) {
   const n = parseInt(s, 10);
   return Number.isFinite(n) && n > 0 ? n : 999999;
+}
+
+// ---------------- 封面直链（顺手记：查状态时本来就在问各家平台，从同一个返回里把封面拿出来） ----------------
+// 图床域名白名单（和 index.html 的 COVER_SITES 同一批）；协议相对 // 开头的补 https；http 升 https；没有 / 域名不对 → ''
+export function extractCover(raw) {
+  const u = String(raw || '').trim();
+  if (!u) return '';
+  const full = /^https?:\/\//i.test(u) ? u : 'https:' + u;
+  try {
+    const p = new URL(full);
+    const h = p.hostname.toLowerCase();
+    const ok = ['img.ridicdn.net', 'kakaocdn.net', 'pstatic.net', 'naver.net'].some(d => h === d || h.endsWith('.' + d));
+    return ok ? full.replace(/^http:\/\//i, 'https://') : '';
+  } catch { return ''; }
+}
+function ogImage(html) {
+  const m = /<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i.exec(html)
+        || /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i.exec(html);
+  return m ? m[1] : '';
 }
 
 export function parseDateKST(s) {
@@ -455,6 +480,7 @@ async function evaluateBook(book, nowMs) {
           url: src.url,
           lastDate: parsed.lastDateStr || (parsed.isCompleted ? '(完结无需日期)' : ''),
           schedule: parsed.scheduleLabel,
+          coverUrl: parsed.coverUrl || '',
         };
       }
       errs.push(`${src.platform}: 状态已解析但缺少正篇日期，跳过此源`);
@@ -535,6 +561,8 @@ export async function main() {
     if (r.terminal || r.fresh) return;   // 完结 / 最近更新过：状态不可能变，汇总里带一句就行，不逐本刷屏
     // 查到了最后正篇日期就记到书上（books.json 的 last_ep 字段），明天的「要查集」靠它算
     if (r.ok && /^\d{4}-\d{2}-\d{2}$/.test(r.lastDate || '')) b.last_ep = r.lastDate;
+    // 封面直链同样顺手记（extractCover 已经过了域名白名单）；这本书今天没查到封面就不动旧的
+    if (r.ok && r.coverUrl) b.cover_url = r.coverUrl;
     if (!r.ok) {
       failed.push({ book: b, r });
       console.log(`  [保留原状态] ${b.id} ${b.title_zh || b.title_ko}：当前=${b.status}（抓取失败: ${r.error}）`);
