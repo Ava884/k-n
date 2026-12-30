@@ -24,6 +24,7 @@ const API_FUSE_LIMIT = 3;
 // 整轮时间预算：超过就不再查新的书，把已经查到的写回去（job 上限 15 分钟，留出提交的时间）
 const TIME_BUDGET_MINUTES = 11;
 const ridiStats = { page: 0, api: 0, apiFails: 0, jina: 0, jinaFails: 0 };
+let kakaoKeyDumped = false;   // 卡考封面字段没认出来时，打一行返回里的键名（每轮只打一次）
 const MAX_RETRIES = 3;
 
 // 可调阈值（单位：天）
@@ -283,8 +284,15 @@ export function parseKakao(overviewJsonText) {
   const p = String(c.pub_period || '').trim();
   const hasFixedSchedule = Boolean(p && !/비정기|불규칙/.test(p) && (/매일/.test(p) || /[월화수목금토일]/.test(p)));
   const lastDateStr = String(c.last_slide_added_dt || '').slice(0, 10);
-  // 封面字段名没实测过（overview 接口的完整返回里应该有 cover_imageurl 一类）——按已知名字逐个试，都没有就空
+  // 封面字段名没实测过（overview 接口的完整返回里应该有 cover_imageurl 一类）——按已知名字逐个试；
+  // 一个都没认出来时把这册返回里的键名打一行出来，跑一次日志就知道真实字段叫什么
+  const imgs = (c.images && typeof c.images === 'object' && !Array.isArray(c.images)) ? c.images : {};
   const pickCover = (...cands) => { for (const x of cands) { if (typeof x === 'string' && x) { const u = extractCover(x); if (u) return u; } } return ''; };
+  const coverUrl = pickCover(c.cover_imageurl, c.coverImageUrl, c.imageurl, imgs.cover, imgs.thumbnail, c.cover, c.thumbnail, c.image);
+  if (!coverUrl && !kakaoKeyDumped) {
+    kakaoKeyDumped = true;
+    console.log(`  [kakao] 封面字段没认出来，这条返回 content 里的键：${Object.keys(c).join('、').slice(0, 600)}`);
+  }
 
   return {
     platform: 'KakaoPage',
@@ -296,7 +304,7 @@ export function parseKakao(overviewJsonText) {
     scheduleLabel: p || '(无)',
     lastMs: parseDateKST(c.last_slide_added_dt),
     lastDateStr,
-    coverUrl: pickCover(c.cover_imageurl, c.imageurl, c.coverImageUrl, c.cover, c.thumbnail),
+    coverUrl,
   };
 }
 
@@ -511,8 +519,25 @@ export async function main() {
   // ① 没查过 / 抓取失败的（没有 last_ep，最不了解的先查）；② 快到停更阈值的（last_ep 距今 ≥13 天）；
   // ③ 停更书（要发现复更）。完结是终态不查；13 天内更新过的连载不可能刚过 14/30 天阈值，也不查。
   // 书库涨到几千上万本时，涨的是完结存量，这个「要查集」几乎不涨——这才是可扩展的关键
-  // 封面补扫：完结书状态不用查，但没封面的要补 —— 每天从完结存量里抽一小批顺带抓封面（同样的请求顺手拿），
-  // 全库补完一轮后这项自动归零，不改变上面的扩展性
+  //
+  // 封面（零请求）：Ridi 的图床地址就是 img.ridicdn.net/cover/{书号}/large —— 书号在手直接拼出来，
+  // 榜单 / 详情接口里的封面都验证过是这个规律。带 Ridi 链接又没封面的书在这里直接补，不花任何请求
+  let nCover = 0;
+  const ridiIdOf = b => {
+    for (const u of [b.url].concat(b.urls || [])) {
+      const m = /ridibooks\.com\/(?:library\/)?books\/(\d+)/.exec(String(u || ''));
+      if (m) return m[1];
+    }
+    return '';
+  };
+  books.forEach(b => {
+    if (b.cover_url) return;
+    const r = ridiIdOf(b);
+    if (r) { b.cover_url = `https://img.ridicdn.net/cover/${r}/large`; nCover++; }
+  });
+
+  // 封面补扫（有请求，只给 Ridi 拼不出封面的书）：完结 / 13 天内更新过的书状态不用查，
+  // 但没封面的要补 —— 每天抽一小批，从它自己平台的返回里拿，全库补完一轮后这项自动归零
   const FRESH_SKIP_MS = 13 * 86400000;
   const SWEEP_CAP = 80;
   const toCheck = [], fresh = [], terminal = [];
@@ -523,13 +548,14 @@ export async function main() {
     else toCheck.push(i);
   });
   toCheck.sort((a, b) => lastEpMs(books[a]) - lastEpMs(books[b]));   // 最旧 / 最不了解的排前面
-  const needCover = terminal.filter(pos => !books[pos].cover_url);
+  const needCover = terminal.filter(pos => !books[pos].cover_url).concat(fresh.filter(pos => !books[pos].cover_url));
   const sweepPart = needCover.slice(0, SWEEP_CAP);
   const restTerminal = terminal.filter(pos => !sweepPart.includes(pos));
+  const restFresh = fresh.filter(pos => !sweepPart.includes(pos));
   const plan = toCheck.concat(sweepPart);
   const sweepSet = new Set(sweepPart);
   console.log(`开始检查 ${books.length} 本：状态要查 ${toCheck.length} 本（没查过 / 快到阈值 / 停更），`
-    + `完结 ${terminal.length} 本终态不查（其中没封面的 ${needCover.length} 本今天顺带补 ${sweepPart.length} 本），连载且 13 天内更新过 ${fresh.length} 本不可能停更不查；`
+    + `完结 ${terminal.length} 本 + 13 天内更新过 ${fresh.length} 本不查状态（其中没封面的 ${needCover.length} 本今天顺带补 ${sweepPart.length} 本）；`
     + `规则：官方完结→完结；官方休载→停更；有固定周期 ${THRESHOLD_FIXED_DAYS} 天无正篇→停更；无固定周期 ${THRESHOLD_IRREGULAR_DAYS} 天无正篇→停更`);
 
   // 并发 3 本一批，温和抓取；带总时间预算，到点就停（没查的保持原状态），别被 job 的上限整个掐掉、什么都没写回
@@ -556,14 +582,14 @@ export async function main() {
     }
   }
   restTerminal.forEach(pos => { results[pos] = { ok: true, terminal: true, oldStatus: books[pos].status, newStatus: books[pos].status }; });
-  fresh.forEach(pos => { results[pos] = { ok: true, fresh: true, oldStatus: books[pos].status, newStatus: books[pos].status }; });
+  restFresh.forEach(pos => { results[pos] = { ok: true, fresh: true, oldStatus: books[pos].status, newStatus: books[pos].status }; });
   if (notChecked) console.log(`  ! 已用满 ${TIME_BUDGET_MINUTES} 分钟，后面 ${notChecked} 本这次没查（状态保持不变，明天会再查，越旧的越先查）`);
   console.log(`  Ridi 来源：作品页直连成功 ${ridiStats.page} 本，接口兜底成功 ${ridiStats.api} 本（失败 ${ridiStats.apiFails} 次${ridiStats.apiFails >= API_FUSE_LIMIT ? '，已熔断' : ''}），jina 镜像成功 ${ridiStats.jina} 本（失败 ${ridiStats.jinaFails} 次）`);
 
   const changed = [];
   const unchanged = [];
   const failed = [];
-  let nCover = 0, sweepFailed = 0;
+  let sweepFailed = 0;
 
   books.forEach((b, i) => {
     const r = results[i];
@@ -572,7 +598,7 @@ export async function main() {
     if (r.ok && /^\d{4}-\d{2}-\d{2}$/.test(r.lastDate || '')) b.last_ep = r.lastDate;
     // 封面直链同样顺手记（extractCover 已经过了域名白名单）；这本书今天没查到封面就不动旧的
     if (r.ok && r.coverUrl && b.cover_url !== r.coverUrl) { b.cover_url = r.coverUrl; nCover++; }
-    // 补扫的完结书：只为拿封面，状态本来就锁定完结，逐本刷屏没意义，汇总里给个数
+    // 补扫的书：只为拿封面，状态本来就锁定，逐本刷屏没意义，汇总里给个数
     if (sweepSet.has(i)) { if (!r.ok) sweepFailed++; return; }
     if (!r.ok) {
       failed.push({ book: b, r });
@@ -590,8 +616,8 @@ export async function main() {
     }
   });
 
-  console.log(`\n汇总：变更 ${changed.length} 本，保持不变 ${unchanged.length} 本，完结（终态未查）${restTerminal.length} 本，最近更新过（不可能停更，未查）${fresh.length} 本，`
-    + `封面补扫 ${sweepSet.size} 本（拿到新封面 ${nCover} 本${sweepFailed ? `，失败 ${sweepFailed} 本` : ''}），抓取失败保留原状态 ${failed.length} 本。`);
+  console.log(`\n汇总：变更 ${changed.length} 本，保持不变 ${unchanged.length} 本，完结（终态未查）${restTerminal.length} 本，最近更新过（不可能停更，未查）${restFresh.length} 本，`
+    + `封面新增 ${nCover} 本（Ridi 拼链接 + 补扫），补扫失败 ${sweepFailed} 本，抓取失败保留原状态 ${failed.length} 本。`);
 
   // 如果要查的书一本都没成功解析（大概率平台封了 runner IP 或网络故障），退出码 1 报警，且不写文件
   if (changed.length + unchanged.length + nCover === 0 && plan.length > 0) {
