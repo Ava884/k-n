@@ -284,18 +284,24 @@ export function parseKakao(overviewJsonText) {
   const p = String(c.pub_period || '').trim();
   const hasFixedSchedule = Boolean(p && !/비정기|불규칙/.test(p) && (/매일/.test(p) || /[월화수목금토일]/.test(p)));
   const lastDateStr = String(c.last_slide_added_dt || '').slice(0, 10);
-  // 封面：日志实测返回里是 content.thumbnail（嵌套对象，里面是一组缩略图地址字符串，域名为 kakaocdn.net）。
-  // 把 thumbnail 对象里的每个值 + 已知的几个旧字段名都拿出来过一遍白名单；一个都没有时打一行键名出来
+  // 封面：日志实测返回里是 content.thumbnail，但它的内部结构没见过（上一版按"值是地址字符串"去取，结果一个都没取到）。
+  // 现在不管它是字符串 / 数组 / 嵌套几层的对象，全部递归扒出里面的字符串，再逐个过白名单；
+  // 一个都没有时把 thumbnail 本身的 JSON 打一行出来（之前只打键名，看不出结构）
   const coverCands = [];
-  if (typeof c.thumbnail === 'string') coverCands.push(c.thumbnail);
-  else if (c.thumbnail && typeof c.thumbnail === 'object') coverCands.push(...Object.values(c.thumbnail));
-  for (const k of ['cover_imageurl', 'coverImageUrl', 'imageurl', 'cover', 'image']) {
-    if (typeof c[k] === 'string') coverCands.push(c[k]);
-  }
-  const coverUrl = coverCands.map(u => extractCover(u)).find(Boolean) || '';
+  const collect = (v, depth = 0) => {
+    if (v == null || depth > 5) return;
+    if (typeof v === 'string') { coverCands.push(v); return; }
+    if (typeof v === 'object') Object.values(v).forEach(x => collect(x, depth + 1));
+  };
+  collect(c.thumbnail);
+  for (const k of ['cover_imageurl', 'coverImageUrl', 'imageurl', 'cover', 'image', 'thumbnail_url']) collect(c[k]);
+  const coverUrls = coverCands.map(u => extractCover(u)).filter(Boolean);
+  // 多个可用地址时优先大图（路径里带 original / large 的），否则取最后一个（缩略图列表通常从小到大排）
+  const big = coverUrls.find(u => /original|large/i.test(u));
+  const coverUrl = big || coverUrls[coverUrls.length - 1] || '';
   if (!coverUrl && !kakaoKeyDumped) {
     kakaoKeyDumped = true;
-    console.log(`  [kakao] 封面字段没认出来，这条返回 content 里的键：${Object.keys(c).join('、').slice(0, 600)}`);
+    console.log(`  [kakao] 封面字段没认出来，这条返回 content.thumbnail = ${JSON.stringify(c.thumbnail).slice(0, 400)}`);
   }
 
   return {
@@ -378,6 +384,7 @@ function totalCountSafe(s) {
 
 // ---------------- 封面直链（顺手记：查状态时本来就在问各家平台，从同一个返回里把封面拿出来） ----------------
 // 图床域名白名单（和 index.html 的 COVER_SITES 同一批）；协议相对 // 开头的补 https；http 升 https；没有 / 域名不对 → ''
+// KakaoPage 的缩略图除了 kakaocdn.net，还常挂在 kakaopage.com / daumcdn.net 的子域上，一起放行
 export function extractCover(raw) {
   const u = String(raw || '').trim();
   if (!u) return '';
@@ -385,7 +392,7 @@ export function extractCover(raw) {
   try {
     const p = new URL(full);
     const h = p.hostname.toLowerCase();
-    const ok = ['img.ridicdn.net', 'kakaocdn.net', 'pstatic.net', 'naver.net'].some(d => h === d || h.endsWith('.' + d));
+    const ok = ['img.ridicdn.net', 'kakaocdn.net', 'kakaopage.com', 'daumcdn.net', 'pstatic.net', 'naver.net'].some(d => h === d || h.endsWith('.' + d));
     return ok ? full.replace(/^http:\/\//i, 'https://') : '';
   } catch { return ''; }
 }
