@@ -381,6 +381,11 @@
     header h1{font-size:24px}
     .bar{margin:12px 0 8px;gap:6px}
     #q{min-width:0;flex:1 1 100%}
+    /* 手机上排序紧跟在搜索框下面（第二行：排序 + 方向 + 清除），平台 / 状态筛选拉到第三行 —— 排序是最常用的 */
+    .bar .pw,.bar .sw,.bar .sortw{order:4;flex:1 1 40%;width:auto;min-width:0}
+    .bar .sortw{order:1}
+    #sort-dir{order:2;flex:0 0 auto}
+    #reset{order:3}
     .seg{flex-wrap:wrap}
     .seg button{padding:7px 14px}
     details.rowcard > summary{display:grid;grid-template-columns:var(--rc-arrow) minmax(0,1fr);column-gap:var(--rc-gap);align-items:start;padding:var(--rc-pad)}
@@ -522,9 +527,9 @@
 
   <div class="bar">
     <input id="q" type="search" placeholder="搜索韩文书名或中文译名…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-    <span class="selwrap"><select id="f-platform"><option value="">全部平台</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-    <span class="selwrap"><select id="f-status"><option value="">全部状态</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-    <span class="selwrap"><select id="f-sort"><option value="">默认排序</option><option value="recent">最近更新</option><option value="zh">中文译名</option><option value="ko">韩文原名</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <span class="selwrap pw"><select id="f-platform"><option value="">全部平台</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <span class="selwrap sw"><select id="f-status"><option value="">全部状态</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <span class="selwrap sortw"><select id="f-sort"><option value="">默认排序</option><option value="recent">最近更新</option><option value="zh">中文译名</option><option value="ko">韩文原名</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
     <button id="sort-dir" class="btn ghost icon-btn" type="button" aria-label="切换升序 / 降序" data-tip="切换顺序" hidden><svg class="ic" aria-hidden="true"><use href="#i-order"/></svg></button>
     <button id="reset" class="btn ghost">清除</button>
   </div>
