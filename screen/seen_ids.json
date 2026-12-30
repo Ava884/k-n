@@ -1,5 +1,5 @@
 {
-"updated_at": "2026-12-30",
+"updated_at": "2026-12-31",
 "ids": [
 "6056000001",
 "425671773",
@@ -91,7 +91,34 @@
 "1377174012",
 "425649095",
 "425614647",
-"425698830"
+"425698830",
+"1534182846",
+"3228130948",
+"6250000001",
+"2057349385",
+"120121206",
+"425357012",
+"1356040250",
+"777198254",
+"2065168053",
+"425682792",
+"425661387",
+"5508000001",
+"3076031410",
+"3586129500",
+"3228102815",
+"4954016750",
+"961089747",
+"6038065823",
+"425720214",
+"4954018983",
+"120117748",
+"425650770",
+"1007141662",
+"120111942",
+"1356037952",
+"2057337071",
+"425630986"
 ],
 "archive": {
 "ridi:2065146504": {
@@ -2952,6 +2979,1035 @@
 "others": 1,
 "works": []
 }
+},
+"ridi:1534182846": {
+"id": "1534182846",
+"title_ko": "이혼했더니 수선이 너무 쉽다",
+"authors": [
+"차재현"
+],
+"url": "https://ridibooks.com/books/1534182846",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-12-28",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 3.5,
+"count": 2
+},
+"hits": [],
+"zh": "离婚后，修补关系变得太容易了。",
+"author": null
+},
+"ridi:3228130948": {
+"id": "3228130948",
+"title_ko": "쾌검천하",
+"authors": [
+"박경원"
+],
+"url": "https://ridibooks.com/books/3228130948",
+"completed": true,
+"episodes": 300,
+"publish_date": "2026-12-18",
+"date": "2026-12-31",
+"verdict": "收",
+"rating": {
+"avg": 5.0,
+"count": 11
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=9188860",
+"title": "쾌검천하 [독점]",
+"author": "박경원",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13029633",
+"title": "쾌검천하 [단행본]",
+"author": "박경원",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/71716829",
+"title": "쾌검천하",
+"author": "박경원",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "快剑天下",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 16,
+"works": []
+}
+},
+"ridi:6250000001": {
+"id": "6250000001",
+"title_ko": "신성한 S급 길드장님",
+"authors": [
+"김도설"
+],
+"url": "https://ridibooks.com/books/6250000001",
+"completed": true,
+"episodes": 250,
+"publish_date": "2026-05-01",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.801,
+"count": 1799
+},
+"hits": [],
+"zh": "神圣的 S 级会长大人",
+"author": null
+},
+"ridi:2057349385": {
+"id": "2057349385",
+"title_ko": "천재 엔지니어가 전능의 눈을 얻음",
+"authors": [
+"Zeta."
+],
+"url": "https://ridibooks.com/books/2057349385",
+"completed": true,
+"episodes": 16,
+"publish_date": "2026-07-07",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 3.6,
+"count": 15
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13999513",
+"title": "천재 엔지니어가 전능의 눈을 얻음",
+"author": "Zeta.",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/69600475",
+"title": "천재 엔지니어가 전능의 눈을 얻음",
+"author": "Zeta.",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "天才工程师获得了全能之眼",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 8,
+"works": []
+}
+},
+"ridi:120121206": {
+"id": "120121206",
+"title_ko": "시골 의원인데 세계 의학계가 줄을 선다",
+"authors": [
+"팥빵맨"
+],
+"url": "https://ridibooks.com/books/120121206",
+"completed": true,
+"episodes": 145,
+"publish_date": "2026-12-23",
+"date": "2026-12-31",
+"verdict": "收",
+"rating": {
+"avg": 4.0,
+"count": 1
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14837511",
+"title": "시골 의원인데 세계 의학계가 줄을 선다",
+"author": "팥빵맨",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/70973922",
+"title": "시골 의원인데 세계 의학계가 줄을 선다",
+"author": "팥빵맨",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "身为乡村医生，却让全世界的医学界争相追捧。",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 16,
+"works": []
+}
+},
+"ridi:425357012": {
+"id": "425357012",
+"title_ko": "신화 속 양치기 노예가 되었다.",
+"authors": [
+"간다왼쪽"
+],
+"url": "https://ridibooks.com/books/425357012",
+"completed": true,
+"episodes": 521,
+"publish_date": "2023-04-26",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.782,
+"count": 216
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=9362740",
+"title": "신화 속 양치기 노예가 되었다.",
+"author": "간다왼쪽",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=11097642",
+"title": "신화 속 양치기 노예가 되었다. [단행본]",
+"author": "간다왼쪽",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/61765243",
+"title": "신화 속 양치기 노예가 되었다.",
+"author": "간다왼쪽",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/64085927",
+"title": "신화 속 양치기 노예가 되었다.[단행본]",
+"author": "간다왼쪽",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "我成为了神话中的牧羊奴隶。",
+"author": null
+},
+"ridi:1356040250": {
+"id": "1356040250",
+"title_ko": "구천구검",
+"authors": [
+"조진행"
+],
+"url": "https://ridibooks.com/books/1356040250",
+"completed": true,
+"episodes": 76,
+"publish_date": "2018-07-27",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 3.8,
+"count": 43
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=12024989",
+"title": "구천구검",
+"author": "조진행",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "webtoon",
+"url": "https://page.kakao.com/content/60492600",
+"title": "구천구검",
+"author": "KADOK,세인트 나인,조진행",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/51513025",
+"title": "구천구검",
+"author": "조진행",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "九天九剑",
+"author": null
+},
+"ridi:777198254": {
+"id": "777198254",
+"title_ko": "리셋을 다 쓴 아이돌입니다만",
+"authors": [
+"담천운"
+],
+"url": "https://ridibooks.com/books/777198254",
+"completed": true,
+"episodes": 1032,
+"publish_date": "2022-11-09",
+"date": "2026-12-31",
+"verdict": "收",
+"rating": {
+"avg": 4.889,
+"count": 81
+},
+"hits": [
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/60594237",
+"title": "리셋을 다 쓴 아이돌입니다만",
+"author": "담천운",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "我是一个已经用完重置机会的偶像。",
+"author": {
+"level": "none",
+"red": 0,
+"yellow": 0,
+"others": 0,
+"works": []
+}
+},
+"ridi:2065168053": {
+"id": "2065168053",
+"title_ko": "망돌의 수납멤버가 회귀했다",
+"authors": [
+"김대표"
+],
+"url": "https://ridibooks.com/books/2065168053",
+"completed": true,
+"episodes": 288,
+"publish_date": "2022-12-07",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.806,
+"count": 67
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=9143501",
+"title": "망돌의 수납멤버가 회귀했다 [독점]",
+"author": "김대표",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13505982",
+"title": "망돌의 수납멤버가 회귀했다 [단행본]",
+"author": "김대표",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "亡灵的收纳成员回归了。",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 5,
+"works": []
+}
+},
+"ridi:425682792": {
+"id": "425682792",
+"title_ko": "미래를 보는 정치인",
+"authors": [
+"영완(映完)"
+],
+"url": "https://ridibooks.com/books/425682792",
+"completed": true,
+"episodes": 298,
+"publish_date": "2026-09-17",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.787,
+"count": 80
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=12729295",
+"title": "미래를 보는 정치인",
+"author": "영완(映完)",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/71090037",
+"title": "미래를 보는 정치인",
+"author": "영완(映完)",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/71799367",
+"title": "미래를 보는 정치인[단행본]",
+"author": "영완(映完)",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "有远见的政治家",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 16,
+"works": []
+}
+},
+"ridi:425661387": {
+"id": "425661387",
+"title_ko": "신수들도 줄 서는 동네 수의사",
+"authors": [
+"땅콩헌터"
+],
+"url": "https://ridibooks.com/books/425661387",
+"completed": true,
+"episodes": 9,
+"publish_date": "2026-04-14",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.3,
+"count": 124
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13161145",
+"title": "신수들도 줄 서는 동네 수의사",
+"author": "땅콩헌터",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14972521",
+"title": "신수들도 줄 서는 동네 수의사 [단행본]",
+"author": "땅콩헌터",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/69250373",
+"title": "신수들도 줄 서는 동네 수의사",
+"author": "땅콩헌터",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/70512685",
+"title": "신수들도 줄 서는 동네 수의사[단행본]",
+"author": "땅콩헌터",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "连神兽都要排队的社区兽医",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 2,
+"works": []
+}
+},
+"ridi:5508000001": {
+"id": "5508000001",
+"title_ko": "특수 이능력 수사대",
+"authors": [
+"현케"
+],
+"url": "https://ridibooks.com/books/5508000001",
+"completed": true,
+"episodes": 250,
+"publish_date": "2024-02-23",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.852,
+"count": 2969
+},
+"hits": [],
+"zh": "特殊异能调查队",
+"author": null
+},
+"ridi:3076031410": {
+"id": "3076031410",
+"title_ko": "미래 모르는 회귀자",
+"authors": [
+"대살"
+],
+"url": "https://ridibooks.com/books/3076031410",
+"completed": true,
+"episodes": 253,
+"publish_date": "2022-11-04",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.781,
+"count": 3346
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=10639467",
+"title": "미래 모르는 회귀자",
+"author": "대살",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=11272985",
+"title": "미래 모르는 회귀자 [단행본]",
+"author": "대살",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/63426515",
+"title": "미래 모르는 회귀자",
+"author": "대살",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/64412129",
+"title": "미래 모르는 회귀자 [단행본]",
+"author": "대살",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "不知未来的回归者",
+"author": null
+},
+"ridi:3586129500": {
+"id": "3586129500",
+"title_ko": "방구석 무당의 신점 스트리밍",
+"authors": [
+"힐링이좋다"
+],
+"url": "https://ridibooks.com/books/3586129500",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-04-10",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.758,
+"count": 124
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14439345",
+"title": "방구석 무당의 신점 스트리밍",
+"author": "힐링이좋다",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/71309533",
+"title": "방구석 무당의 신점 스트리밍",
+"author": "힐링이좋다",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "角落巫师的占卜直播",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 8,
+"works": []
+}
+},
+"ridi:3228102815": {
+"id": "3228102815",
+"title_ko": "격하게 숭배받는 아이돌이 되었다",
+"authors": [
+"세담"
+],
+"url": "https://ridibooks.com/books/3228102815",
+"completed": true,
+"episodes": 251,
+"publish_date": "2025-09-14",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.888,
+"count": 1878
+},
+"hits": [],
+"zh": "我成为了一个备受追捧的偶像。",
+"author": null
+},
+"ridi:4954016750": {
+"id": "4954016750",
+"title_ko": "0살부터 미술천재",
+"authors": [
+"탄츠"
+],
+"url": "https://ridibooks.com/books/4954016750",
+"completed": true,
+"episodes": 359,
+"publish_date": "2025-05-13",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.709,
+"count": 103
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=15080827",
+"title": "0살부터 미술천재",
+"author": "탄츠",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/66382570",
+"title": "0살부터 미술천재",
+"author": "탄츠",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "从0岁开始的艺术天才",
+"author": null
+},
+"ridi:961089747": {
+"id": "961089747",
+"title_ko": "귀신 잡는 아이돌의 퇴마 라인업",
+"authors": [
+"바서서"
+],
+"url": "https://ridibooks.com/books/961089747",
+"completed": true,
+"episodes": 333,
+"publish_date": "2024-08-27",
+"date": "2026-12-31",
+"verdict": "剔除",
+"rating": {
+"avg": 4.874,
+"count": 3622
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13541223",
+"title": "귀신 잡는 아이돌의 퇴마 라인업",
+"author": "바서서",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=15087694",
+"title": "귀신 잡는 아이돌의 퇴마 라인업 [단행본]",
+"author": "바서서",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/68312475",
+"title": "귀신 잡는 아이돌의 퇴마 라인업",
+"author": "바서서",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/71046625",
+"title": "귀신 잡는 아이돌의 퇴마 라인업 [단행본]",
+"author": "바서서",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "驱鬼偶像的驱魔阵容",
+"author": null
+},
+"ridi:6038065823": {
+"id": "6038065823",
+"title_ko": "야구계의 아이돌이 되었다",
+"authors": [
+"연어와양파"
+],
+"url": "https://ridibooks.com/books/6038065823",
+"completed": true,
+"episodes": 136,
+"publish_date": "2026-08-14",
+"date": "2026-12-31",
+"verdict": "收",
+"rating": null,
+"hits": [],
+"zh": "我成为了棒球界的偶像。",
+"author": {
+"level": "none",
+"red": 0,
+"yellow": 0,
+"others": 0,
+"works": []
+}
+},
+"ridi:425720214": {
+"id": "425720214",
+"title_ko": "퇴물 무당에게 외신이 들렸다",
+"authors": [
+"김마멋"
+],
+"url": "https://ridibooks.com/books/425720214",
+"completed": true,
+"episodes": 185,
+"publish_date": "2026-12-23",
+"date": "2026-12-31",
+"verdict": "收",
+"rating": {
+"avg": 4.333,
+"count": 3
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14400403",
+"title": "퇴물 무당에게 외신이 들렸다",
+"author": "김마멋",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/71686295",
+"title": "퇴물 무당에게 외신이 들렸다",
+"author": "김마멋",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "过气的巫师听到了外神的声音。",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 6,
+"works": []
+}
+},
+"ridi:4954018983": {
+"id": "4954018983",
+"title_ko": "재벌집 막내가 전직을 숨김",
+"authors": [
+"샤프쿠마"
+],
+"url": "https://ridibooks.com/books/4954018983",
+"completed": true,
+"episodes": 401,
+"publish_date": "2025-09-01",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.231,
+"count": 13
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13407486",
+"title": "재벌집 막내가 전직을 숨김",
+"author": "샤프쿠마",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "财阀家的小儿子隐藏了自己的前世",
+"author": {
+"level": "none",
+"red": 0,
+"yellow": 0,
+"others": 0,
+"works": []
+}
+},
+"ridi:120117748": {
+"id": "120117748",
+"title_ko": "고도의 유전자를 숨김",
+"authors": [
+"김리노"
+],
+"url": "https://ridibooks.com/books/120117748",
+"completed": true,
+"episodes": 8,
+"publish_date": "2026-09-21",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.2,
+"count": 24
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=13992559",
+"title": "고도의 유전자를 숨김",
+"author": "김리노",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14895446",
+"title": "고도의 유전자를 숨김 [단행본]",
+"author": "김리노",
+"kind": "book",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/69015071",
+"title": "고도의 유전자를 숨김",
+"author": "김리노",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "book",
+"url": "https://page.kakao.com/content/71143731",
+"title": "고도의 유전자를 숨김 [단행본]",
+"author": "김리노",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "隐藏高级基因",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 5,
+"works": []
+}
+},
+"ridi:425650770": {
+"id": "425650770",
+"title_ko": "8급 교도관은 북부 유배지의 천재 영주",
+"authors": [
+"레드풋"
+],
+"url": "https://ridibooks.com/books/425650770",
+"completed": true,
+"episodes": 264,
+"publish_date": "2026-06-10",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.286,
+"count": 14
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14293727",
+"title": "8급 교도관은 북부 유배지의 천재 영주",
+"author": "레드풋",
+"kind": "novel",
+"exact": true,
+"tmatch": true,
+"amatch": true
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/69335982",
+"title": "8급 교도관은 북부 유배지의 천재 영주",
+"author": "레드풋",
+"exact": true,
+"tmatch": true,
+"amatch": true
+}
+],
+"zh": "八级狱卒是北方流放地的天才领主。",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 16,
+"works": []
+}
+},
+"ridi:1007141662": {
+"id": "1007141662",
+"title_ko": "결혼당하고 인생이 터졌다",
+"authors": [
+"아이스바인tm"
+],
+"url": "https://ridibooks.com/books/1007141662",
+"completed": true,
+"episodes": 200,
+"publish_date": "2026-03-24",
+"date": "2026-12-31",
+"verdict": "待定",
+"rating": {
+"avg": 4.1,
+"count": 10
+},
+"hits": [
+{
+"platform": "NaverSeries",
+"url": "https://series.naver.com/novel/detail.series?productNo=14050525",
+"title": "결혼당하고 인생이 터졌다",
+"author": "아이스바인",
+"kind": "novel",
+"exact": false,
+"tmatch": true,
+"amatch": false
+},
+{
+"platform": "KakaoPage",
+"kind": "novel",
+"url": "https://page.kakao.com/content/69624167",
+"title": "결혼당하고 인생이 터졌다",
+"author": "아이스바인",
+"exact": false,
+"tmatch": true,
+"amatch": false
+}
+],
+"zh": "结婚了，生活就乱套了。",
+"author": {
+"level": "clean",
+"red": 0,
+"yellow": 0,
+"others": 1,
+"works": []
+}
 }
 },
 "watch": {
@@ -2959,37 +4015,37 @@
 "title": "명문고 EX급 조연의 리플레이",
 "url": "https://ridibooks.com/books/1377070427",
 "low": 2.4,
-"n": 4975,
+"n": 4977,
 "avg": 4.7,
 "neg": 2,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "6028000267": {
 "title": "가짜 마법사를 위한 로그아웃은 없다",
 "url": "https://ridibooks.com/books/6028000267",
 "low": 0.2,
-"n": 1904,
+"n": 1907,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "6188000001": {
 "title": "은행원도 용꿈을 꾸나요",
 "url": "https://ridibooks.com/books/6188000001",
 "low": 1.7,
-"n": 10865,
+"n": 10871,
 "avg": 4.9,
 "neg": 4,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "1534176117": {
 "title": "죽은 베르톨트를 위한 회귀서",
 "url": "https://ridibooks.com/books/1534176117",
 "low": 0.1,
-"n": 2136,
+"n": 2137,
 "avg": 4.9,
 "neg": 2,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "6316000001": {
 "title": "귀신을 본다고요? 당장 입사합시다",
@@ -2998,7 +4054,7 @@
 "n": 1607,
 "avg": 4.9,
 "neg": 6,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "2107160618": {
 "title": "버그 잡는 수위님",
@@ -3007,7 +4063,7 @@
 "n": 1996,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "5990000001": {
 "title": "세상은 조상(신)님이 구해주시냐",
@@ -3016,7 +4072,7 @@
 "n": 2316,
 "avg": 4.9,
 "neg": 3,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "875103701": {
 "title": "백작가의 망나니가 되었다",
@@ -3025,7 +4081,7 @@
 "n": 8041,
 "avg": 4.8,
 "neg": 0,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "6223000001": {
 "title": "어느 날, 탑이 무너지기 시작했다",
@@ -3034,16 +4090,16 @@
 "n": 2562,
 "avg": 4.9,
 "neg": 5,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "3403006104": {
 "title": "B급 공무원과 말랑한 비상식량",
 "url": "https://ridibooks.com/books/3403006104",
 "low": 0.2,
-"n": 1968,
+"n": 1974,
 "avg": 4.9,
 "neg": 0,
-"checked_at": "2026-12-30"
+"checked_at": "2026-12-31"
 },
 "3885043768": {
 "title": "답은 정해졌고 넌 데뷔만 해",
