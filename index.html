@@ -674,7 +674,7 @@ function safeHttpUrl(u){
   return null;
 }
 // 封面图白名单：三家平台的图床域名（和 sync / update_status 记录的是同一批）。别的域名一律不渲染
-const COVER_SITES = ['img.ridicdn.net','kakaocdn.net','pstatic.net','naver.net'];
+const COVER_SITES = ['img.ridicdn.net','kakaocdn.net','kakaopage.com','daumcdn.net','pstatic.net','naver.net'];
 function safeImgUrl(u){
   try{
     const parsed = new URL(String(u || '').trim());
