@@ -284,11 +284,15 @@ export function parseKakao(overviewJsonText) {
   const p = String(c.pub_period || '').trim();
   const hasFixedSchedule = Boolean(p && !/비정기|불규칙/.test(p) && (/매일/.test(p) || /[월화수목금토일]/.test(p)));
   const lastDateStr = String(c.last_slide_added_dt || '').slice(0, 10);
-  // 封面字段名没实测过（overview 接口的完整返回里应该有 cover_imageurl 一类）——按已知名字逐个试；
-  // 一个都没认出来时把这册返回里的键名打一行出来，跑一次日志就知道真实字段叫什么
-  const imgs = (c.images && typeof c.images === 'object' && !Array.isArray(c.images)) ? c.images : {};
-  const pickCover = (...cands) => { for (const x of cands) { if (typeof x === 'string' && x) { const u = extractCover(x); if (u) return u; } } return ''; };
-  const coverUrl = pickCover(c.cover_imageurl, c.coverImageUrl, c.imageurl, imgs.cover, imgs.thumbnail, c.cover, c.thumbnail, c.image);
+  // 封面：日志实测返回里是 content.thumbnail（嵌套对象，里面是一组缩略图地址字符串，域名为 kakaocdn.net）。
+  // 把 thumbnail 对象里的每个值 + 已知的几个旧字段名都拿出来过一遍白名单；一个都没有时打一行键名出来
+  const coverCands = [];
+  if (typeof c.thumbnail === 'string') coverCands.push(c.thumbnail);
+  else if (c.thumbnail && typeof c.thumbnail === 'object') coverCands.push(...Object.values(c.thumbnail));
+  for (const k of ['cover_imageurl', 'coverImageUrl', 'imageurl', 'cover', 'image']) {
+    if (typeof c[k] === 'string') coverCands.push(c[k]);
+  }
+  const coverUrl = coverCands.map(u => extractCover(u)).find(Boolean) || '';
   if (!coverUrl && !kakaoKeyDumped) {
     kakaoKeyDumped = true;
     console.log(`  [kakao] 封面字段没认出来，这条返回 content 里的键：${Object.keys(c).join('、').slice(0, 600)}`);
