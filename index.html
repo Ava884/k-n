@@ -352,11 +352,15 @@
   button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brand-fill);outline-offset:2px}
   /* 触摸设备不显示气泡 */
   @media (hover:none){ #tip-pop{display:none !important} }
-  /* 封面缩略图：收起时不显示（行高不变），展开后在韩文名上方显示一张小图。
+  /* 封面缩略图：收起时不显示（行高不变），展开后封面在左、书名一列在右（像图书卡片）。
      链接只认三家平台的图床域名（img.ridicdn.net / kakaocdn.net / pstatic.net / naver.net），
-     加载失败自动隐藏（.cover-fail），绝不出现裂图 */
+     加载失败自动隐藏（.cover-fail），绝不出现裂图。
+     收起状态 .txt 用 display:contents，书名/译名/标签还是照旧行内排；展开后才变成右侧竖排一列 */
   details.rowcard .cover{display:none}
-  details.rowcard[open] .srow .cover{display:block;height:118px;width:auto;max-width:62%;object-fit:contain;align-self:flex-start;margin:0 0 8px;border-radius:4px;border:1px solid var(--line);background:var(--hover)}
+  details.rowcard .srow .txt{display:contents}
+  details.rowcard[open] .srow{flex-direction:row;align-items:flex-start;gap:10px}
+  details.rowcard[open] .srow .cover{display:block;flex:none;width:92px;height:130px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+  details.rowcard[open] .srow .txt{display:flex;flex-direction:column;gap:var(--rc-gap-y);flex:1 1 auto;min-width:0}
   details.rowcard .cover.cover-fail{display:none !important}
   /* 排序方向切换：小箭头 + 文字（逆序排列 / 顺序排列），无底无边框，悬停只有淡底；只在选了排序方式时出现 */
   .sortdir{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;line-height:1.4;padding:4px 8px;cursor:pointer;border-radius:6px;-webkit-user-select:none;user-select:none}
@@ -403,6 +407,9 @@
     details.rowcard > summary{display:grid;grid-template-columns:var(--rc-arrow) minmax(0,1fr);column-gap:var(--rc-gap);align-items:start;padding:var(--rc-pad)}
     .tri{grid-column:1;grid-row:1;align-self:start;margin-top:0}
     .srow{grid-column:2;grid-row:1;min-width:0;flex-direction:column;align-items:stretch;gap:var(--rc-gap-y)}
+    /* 手机上展开同样是封面左 / 文字右，封面小一号 */
+    details.rowcard[open] .srow{flex-direction:row;align-items:flex-start;gap:8px}
+    details.rowcard[open] .srow .cover{width:64px;height:92px}
     .zhline{display:flex}
     .rowend{grid-column:2;grid-row:1;justify-self:end;align-self:start;margin-left:0;margin-top:1px;gap:6px}
     .srow .ko{padding-right:54px}
@@ -432,9 +439,10 @@
   @keyframes rcIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   @keyframes rcDetailIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
   @media (min-width:641px){
-    details.rowcard.opening[open] .srow > .zhline{animation:rcIn .26s cubic-bezier(.2,.7,.2,1) 0ms both}
-    details.rowcard.opening[open] .srow > .rowchips{animation:rcIn .26s cubic-bezier(.2,.7,.2,1) 40ms both}
-    details.rowcard.opening[open] .detail{animation:rcDetailIn .22s cubic-bezier(.2,.7,.2,1) 80ms both}
+    details.rowcard.opening[open] .srow > .cover{animation:rcIn .26s cubic-bezier(.2,.7,.2,1) 0ms both}
+    details.rowcard.opening[open] .srow .txt > .zhline{animation:rcIn .26s cubic-bezier(.2,.7,.2,1) 40ms both}
+    details.rowcard.opening[open] .srow .txt > .rowchips{animation:rcIn .26s cubic-bezier(.2,.7,.2,1) 80ms both}
+    details.rowcard.opening[open] .detail{animation:rcDetailIn .22s cubic-bezier(.2,.7,.2,1) 120ms both}
     details.rowcard.opening[open] .detail > .field,
     details.rowcard.opening[open] .detail > .fbfields > .fbrow,
     details.rowcard.opening[open] .detail > .dnone{animation:rcIn .17s cubic-bezier(.2,.7,.2,1) 100ms both}
@@ -460,8 +468,9 @@
     }
   }
   @media (min-width:641px) and (prefers-reduced-motion:reduce){
-    details.rowcard.opening[open] .srow > .zhline,
-    details.rowcard.opening[open] .srow > .rowchips,
+    details.rowcard.opening[open] .srow > .cover,
+    details.rowcard.opening[open] .srow .txt > .zhline,
+    details.rowcard.opening[open] .srow .txt > .rowchips,
     details.rowcard.opening[open] .detail,
     details.rowcard.opening[open] .detail > .field,
     details.rowcard.opening[open] .detail > .fbfields > .fbrow,
@@ -726,9 +735,11 @@ function card(b){
       <span class="tri" data-tip="点击展开"></span>
       <span class="srow">
         ${coverHtml}
-        <span class="ko">${esc(b.title_ko)}</span>
-        ${zline}
-        <span class="rowchips">${plat}${statusChip}</span>
+        <span class="txt">
+          <span class="ko">${esc(b.title_ko)}</span>
+          ${zline}
+          <span class="rowchips">${plat}${statusChip}</span>
+        </span>
       </span>
       <span class="rowend">${disputed}${verdict}<button type="button" class="pinbtn" data-pin="1" aria-label="钉住本条" aria-pressed="false" data-tip="钉住本条，保持展开">${ic('pin')}</button></span>
     </summary>
