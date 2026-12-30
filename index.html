@@ -81,6 +81,10 @@
   header h1{font-size:30px;font-weight:700;margin:6px 0 2px}
   header .sub{color:var(--muted);font-size:13px;margin-top:2px;min-height:18px}
   .bar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px;align-items:center}
+  /* 渐进式披露：电脑端筛选面板常驻（display:contents 让里面的控件直接排进这一行）；手机端收起，点「筛选」展开 */
+  .filter-btn{display:none;flex:0 0 auto}
+  .sortpanel{display:contents}
+  .frow1,.frow2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   input,select,button{font-family:inherit;font-size:14px;line-height:1.4;border:1px solid var(--line);border-radius:var(--r);
       padding:8px 12px;background:var(--card);color:var(--text)}
   select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:30px}
@@ -354,9 +358,12 @@
   details.rowcard .cover{display:none}
   details.rowcard[open] .srow .cover{display:block;height:118px;width:auto;max-width:62%;object-fit:contain;align-self:flex-start;margin:0 0 8px;border-radius:4px;border:1px solid var(--line);background:var(--hover)}
   details.rowcard .cover.cover-fail{display:none !important}
-  /* 排序方向按钮：降序（箭头朝下）为默认，升序时整个图标转 180° */
-  #sort-dir .ic{display:block;width:20px;height:20px;stroke-width:2;transition:transform .18s ease}
-  #sort-dir.asc .ic{transform:rotate(180deg)}
+  /* 排序方向切换：小箭头 + 文字（逆序排列 / 顺序排列），无底无边框，悬停只有淡底；只在选了排序方式时出现 */
+  .sortdir{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;line-height:1.4;padding:4px 8px;cursor:pointer;border-radius:6px;-webkit-user-select:none;user-select:none}
+  @media (hover:hover){ .sortdir:hover{background:var(--hover);color:var(--text)} }
+  .sortdir:focus-visible{outline:2px solid var(--brand-fill);outline-offset:1px}
+  /* 顺序 / 逆序切换：在标签页同一行的最右边（贴右缘，不留一堆空白） */
+  .bar .sortdir{margin-left:auto}
   /* 桌面端（≥1024px）整体放大一档：手机端完全不动。1080p 不缩放也能舒适阅读 */
   @media (min-width:1024px){
     body{font-size:17px}
@@ -381,11 +388,16 @@
     header h1{font-size:24px}
     .bar{margin:12px 0 8px;gap:6px}
     #q{min-width:0;flex:1 1 100%}
-    /* 手机上排序紧跟在搜索框下面（第二行：排序 + 方向 + 清除），平台 / 状态筛选拉到第三行 —— 排序是最常用的 */
-    .bar .pw,.bar .sw,.bar .sortw{order:4;flex:1 1 40%;width:auto;min-width:0}
-    .bar .sortw{order:1}
-    #sort-dir{order:2;flex:0 0 auto}
-    #reset{order:3}
+    /* 手机端渐进式披露：默认只剩 搜索框 + 「筛选」；点开面板后 排序 / 平台 / 状态 / 清除 四个挤一行，字号小一号刚好放下 */
+    #q{flex:1 1 auto;min-width:110px}
+    .filter-btn{display:inline-flex}
+    .sortpanel{display:none;flex:1 1 100%;min-width:0;flex-direction:column;gap:8px}
+    .sortpanel.open{display:flex}
+    .frow1{flex-wrap:wrap}
+    .frow1 .selwrap{flex:1 1 auto;width:auto;min-width:0}
+    .frow1 select{padding-left:8px;padding-right:22px;font-size:13px}
+    .frow1 .selchev{right:6px}
+    .frow1 #reset{font-size:13px;padding:8px 10px}
     .seg{flex-wrap:wrap}
     .seg button{padding:7px 14px}
     details.rowcard > summary{display:grid;grid-template-columns:var(--rc-arrow) minmax(0,1fr);column-gap:var(--rc-gap);align-items:start;padding:var(--rc-pad)}
@@ -526,12 +538,17 @@
   <section class="notice"><b>公告</b>网站还在测试中，没做分类，目前优先收录无CP类。本站书单以 Ridi 榜单自动抓取为主、网友共同整理补充，仅供参考。发现错误可点右上角菜单中的「纠错反馈」；补充译名、衍生、状态等信息请用「提交新书 / 补充」填同名书。列表标记：<span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg> 已核实(经管理员确认或长时间无人报错)</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-wait"/></svg> 待核实</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-disputed"/></svg> 有争议</span></section>
 
   <div class="bar">
+    <!-- 渐进式披露：搜索框常驻；排序 / 平台 / 状态 / 顺序 / 清除 收进筛选面板 —— 手机默认收起，点「筛选」展开；电脑端常驻直接排开 -->
     <input id="q" type="search" placeholder="搜索韩文书名或中文译名…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-    <span class="selwrap pw"><select id="f-platform"><option value="">全部平台</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-    <span class="selwrap sw"><select id="f-status"><option value="">全部状态</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-    <span class="selwrap sortw"><select id="f-sort"><option value="">默认排序</option><option value="recent">最近更新</option><option value="zh">中文译名</option><option value="ko">韩文原名</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-    <button id="sort-dir" class="btn ghost icon-btn" type="button" aria-label="切换升序 / 降序" data-tip="切换顺序" hidden><svg class="ic" aria-hidden="true"><use href="#i-order"/></svg></button>
-    <button id="reset" class="btn ghost">清除</button>
+    <button id="filter-btn" class="btn ghost filter-btn" type="button" aria-expanded="false" aria-controls="sortpanel">筛选</button>
+    <div class="sortpanel" id="sortpanel">
+      <div class="frow1">
+        <span class="selwrap sortw"><select id="f-sort"><option value="">默认排序</option><option value="recent">最近更新</option><option value="zh">中文译名</option><option value="ko">韩文原名</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span class="selwrap pw"><select id="f-platform"><option value="">全部平台</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span class="selwrap sw"><select id="f-status"><option value="">全部状态</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <button id="reset" class="btn ghost" type="button">清除</button>
+      </div>
+    </div>
   </div>
 
   <div class="bar">
@@ -539,6 +556,8 @@
       <button data-view="main" class="on">已核实</button>
       <button data-view="pending">待核实</button>
     </div>
+    <!-- 顺序 / 逆序切换：贴在标签页同一行的最右边 -->
+    <button id="sort-dir" class="sortdir" type="button" aria-label="切换升序 / 降序"><span id="sort-dir-txt">逆序排列</span></button>
   </div>
 
   <div id="list"><div class="empty">加载中…</div></div>
@@ -945,11 +964,18 @@ $('q').addEventListener('input', ()=>{ page = 1; render(); });
 $('f-platform').addEventListener('change', ()=>{ page = 1; render(); });
 $('f-status').addEventListener('change', ()=>{ page = 1; render(); });
 function syncSortUI(){
-  const dir = $('sort-dir');
   $('f-sort').value = sortMode;
+  const dir = $('sort-dir');
   dir.hidden = !SORTS[sortMode];
-  dir.classList.toggle('asc', !!sortMode && sortDir === 'asc');
+  $('sort-dir-txt').textContent = (sortMode && sortDir === 'asc') ? '顺序排列' : '逆序排列';
 }
+// 筛选面板（渐进式披露）：手机上点「筛选」展开 / 收起；电脑端面板常驻，这个按钮本来就不显示
+$('filter-btn').addEventListener('click', ()=>{
+  const open = !$('sortpanel').classList.contains('open');
+  $('sortpanel').classList.toggle('open', open);
+  $('filter-btn').setAttribute('aria-expanded', String(open));
+  $('filter-btn').textContent = open ? '收起' : '筛选';
+});
 $('f-sort').addEventListener('change', ()=>{
   sortMode = SORTS[$('f-sort').value] ? $('f-sort').value : '';
   sortDir = SORTS[sortMode] ? SORTS[sortMode].nat : 'desc';
