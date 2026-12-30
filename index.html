@@ -348,6 +348,33 @@
   button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brand-fill);outline-offset:2px}
   /* 触摸设备不显示气泡 */
   @media (hover:none){ #tip-pop{display:none !important} }
+  /* 封面缩略图：收起时不显示（行高不变），展开后在韩文名上方显示一张小图。
+     链接只认三家平台的图床域名（img.ridicdn.net / kakaocdn.net / pstatic.net / naver.net），
+     加载失败自动隐藏（.cover-fail），绝不出现裂图 */
+  details.rowcard .cover{display:none}
+  details.rowcard[open] .srow .cover{display:block;height:118px;width:auto;max-width:62%;object-fit:contain;align-self:flex-start;margin:0 0 8px;border-radius:4px;border:1px solid var(--line);background:var(--hover)}
+  details.rowcard .cover.cover-fail{display:none !important}
+  /* 排序方向按钮：降序（箭头朝下）为默认，升序时整个图标转 180° */
+  #sort-dir .ic{display:block;width:20px;height:20px;stroke-width:2;transition:transform .18s ease}
+  #sort-dir.asc .ic{transform:rotate(180deg)}
+  /* 桌面端（≥1024px）整体放大一档：手机端完全不动。1080p 不缩放也能舒适阅读 */
+  @media (min-width:1024px){
+    body{font-size:17px}
+    header h1{font-size:34px}
+    header .sub{font-size:14.5px}
+    input,select,button{font-size:15px}
+    .meta{font-size:14px}
+    .notice{font-size:14.5px}
+    .srow .ko{font-size:17px}
+    .srow .zh2,.zaliases{font-size:14.5px}
+    .rowchips .chip{font-size:12px;padding:0 8px}
+    .moretag{font-size:12px}
+    .rowcard .detail{font-size:13px}
+    .rowcard .detail .flabel{font-size:13px}
+    .pager{font-size:14px}
+    .pgbtn{padding:6px 13px}
+    .menu-item{font-size:15px}
+  }
   /* 移动端：窄屏排版 */
   @media (max-width:640px){
     .wrap{padding:14px 12px 48px}
@@ -426,8 +453,7 @@
   }
   /* 手机端（≤640px）：详情区各字段逐条“上浮淡入”（opacity 0→1 + translateY 6px→0，240ms cubic-bezier，
      0ms 起每 45ms 一条）；只动字段自身的透明度/位移，不做高度动画、不改布局，其余保持原生 <details> 即开即关。
-     起始下移 6px 落在详情底部 12px 内边距内，不会露出卡片/页面背景 */
-  @keyframes rcFadeM{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+     起始下移 6px 落在详情底部 12px 内边距内，不会露出卡片/页面背景 */  @keyframes rcFadeM{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @media (max-width:640px){
     /* 点击当下先挂 .preopen：卡片展开瞬间字段就停在动画起点（等同于 rcFadeM 的 from），不会先闪一帧全显；
        等展开后的下一个任务再换成 .opening 启动动画，旧内核（Via/夸克）也能每次重播 */
@@ -467,6 +493,7 @@
   <symbol id="i-wait" viewBox="0 0 16 16"><path d="M5.9 6.2a2.15 2.15 0 1 1 3.35 1.82c-.75.52-1.25 1.03-1.25 1.43"/><circle cx="8" cy="12.3" r=".9" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-disputed" viewBox="0 0 16 16"><path d="M8 3.6v5.6"/><circle cx="8" cy="12.2" r=".95" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></symbol>
+  <symbol id="i-order" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></symbol>
   <symbol id="i-chev" viewBox="0 0 12 12"><path d="M2.6 4.4L6 7.8l3.4-3.4"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
@@ -491,12 +518,14 @@
     </div>
   </header>
 
-  <section class="notice"><b>公告</b>网站还在测试中，没做分类，目前优先收录无CP类。本站资料为网友共同整理，仅供参考。发现错误可点右上角菜单中的「纠错反馈」；补充译名、衍生、状态等信息请用「提交新书 / 补充」填同名书。列表标记：<span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg> 已核实(经管理员确认或长时间无人报错)</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-wait"/></svg> 待核实</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-disputed"/></svg> 有争议</span></section>
+  <section class="notice"><b>公告</b>网站还在测试中，没做分类，目前优先收录无CP类。本站书单以 Ridi 榜单自动抓取为主、网友共同整理补充，仅供参考。发现错误可点右上角菜单中的「纠错反馈」；补充译名、衍生、状态等信息请用「提交新书 / 补充」填同名书。列表标记：<span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg> 已核实(经管理员确认或长时间无人报错)</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-wait"/></svg> 待核实</span><span class="nitem"><svg class="ic" aria-hidden="true"><use href="#i-disputed"/></svg> 有争议</span></section>
 
   <div class="bar">
     <input id="q" type="search" placeholder="搜索韩文书名或中文译名…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <span class="selwrap"><select id="f-platform"><option value="">全部平台</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
     <span class="selwrap"><select id="f-status"><option value="">全部状态</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <span class="selwrap"><select id="f-sort"><option value="">默认排序</option><option value="recent">最近更新</option><option value="zh">中文译名</option><option value="ko">韩文原名</option></select><svg class="ic selchev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <button id="sort-dir" class="btn ghost icon-btn" type="button" aria-label="切换升序 / 降序" data-tip="切换顺序" hidden><svg class="ic" aria-hidden="true"><use href="#i-order"/></svg></button>
     <button id="reset" class="btn ghost">清除</button>
   </div>
 
@@ -553,6 +582,31 @@ let pageSize = 10;
 let pinnedIds = {};
 let openId = null;
 
+// —— 排序：默认（书库原序）/ 最近更新 / 中文译名（拼音）/ 韩文原名（가나다），另可切换升降序 ——
+// 选择记在浏览器里，下次打开还保持；置顶的书无论怎么排都在最前面
+let sortMode = '', sortDir = 'desc';
+const SORT_KEY = 'kn-sort-v1', PIN_KEY = 'kn-pins-v1';
+try { pinnedIds = JSON.parse(localStorage.getItem(PIN_KEY) || '{}') || {}; } catch(e) {}
+function savePins(){ try{ localStorage.setItem(PIN_KEY, JSON.stringify(pinnedIds)); }catch(e){} }
+function saveSort(){ try{ localStorage.setItem(SORT_KEY, JSON.stringify({mode: sortMode, dir: sortDir})); }catch(e){} }
+const updatedTs = b => { const t = Date.parse(String(b.updated_at || '')); return Number.isFinite(t) ? t : 0; };
+// 没有中文译名的书排在该组最后（用韩文名兜底，但不和有译名的混排）
+const zhKey = b => b.title_zh || '\uFFFF' + (b.title_ko || '');
+const SORTS = {
+  recent: { nat: 'desc', cmp: (a, b) => updatedTs(a) - updatedTs(b) },
+  zh:     { nat: 'asc',  cmp: (a, b) => zhKey(a).localeCompare(zhKey(b), 'zh-Hans-CN-u-co-pinyin') || (a.title_ko||'').localeCompare(b.title_ko||'', 'ko') },
+  ko:     { nat: 'asc',  cmp: (a, b) => (a.title_ko||'').localeCompare(b.title_ko||'', 'ko') || zhKey(a).localeCompare(zhKey(b), 'zh-Hans-CN-u-co-pinyin') }
+};
+function sortList(list){
+  const cmp = SORTS[sortMode] && SORTS[sortMode].cmp;
+  const s = arr => cmp ? arr.slice().sort(cmp) : arr.slice();
+  const flipped = cmp && sortDir !== SORTS[sortMode].nat;
+  const pins = s(list.filter(b => pinnedIds[b.id]));
+  let rest = s(list.filter(b => !pinnedIds[b.id]));
+  if (flipped) rest.reverse();
+  return pins.concat(rest);
+}
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 引用 body 顶部 SVG 图标库里的 <symbol>
@@ -570,6 +624,17 @@ function safeHttpUrl(u){
     const h = parsed.hostname.toLowerCase();
     if (!LINK_SITES.some(([d]) => h === d || h.endsWith('.' + d))) return null;
     return parsed;
+  }catch(e){}
+  return null;
+}
+// 封面图白名单：三家平台的图床域名（和 sync / update_status 记录的是同一批）。别的域名一律不渲染
+const COVER_SITES = ['img.ridicdn.net','kakaocdn.net','pstatic.net','naver.net'];
+function safeImgUrl(u){
+  try{
+    const parsed = new URL(String(u || '').trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const h = parsed.hostname.toLowerCase();
+    return COVER_SITES.some(d => h === d || h.endsWith('.' + d)) ? parsed.href : null;
   }catch(e){}
   return null;
 }
@@ -600,6 +665,8 @@ function card(b){
       (restLinks.length ? `<span class="moreitems" hidden>${restLinks.join('')}</span><button type="button" class="morebtn" data-more="1" aria-label="显示全部链接">+${restLinks.length}</button>` : '');
   }
   const aliasList = (b.title_zh_aliases || []).filter(Boolean);
+  const coverSrc = safeImgUrl(b.cover_url);
+  const coverHtml = coverSrc ? `<img class="cover" src="${esc(coverSrc)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" onerror="this.classList.add('cover-fail')">` : '';
   const statusChip = b.status ? `<span class="chip status" data-status="${esc(b.status)}">${esc(b.status)}</span>` : '';
   const derivField = deriv ? `<div class="field"><span class="flabel">衍生</span><span class="fcontent rowchips">${deriv}</span></div>` : '';
   // 已采纳（飞书反馈表「处理 = 有效」）的反馈：展开后才显示，小号灰字，与其它详情字段同款
@@ -634,6 +701,7 @@ function card(b){
     <summary>
       <span class="tri" data-tip="点击展开"></span>
       <span class="srow">
+        ${coverHtml}
         <span class="ko">${esc(b.title_ko)}</span>
         ${zline}
         <span class="rowchips">${plat}${statusChip}</span>
@@ -666,7 +734,7 @@ function applyFilters(){
 
 function render(){
   hideTip();
-  const list = applyFilters();
+  const list = sortList(applyFilters());
   const total = list.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (page > totalPages) page = totalPages;
@@ -858,12 +926,34 @@ async function init(){
       return;
     }
   }
-  fillFilters(); render();
+  fillFilters();
+  // 恢复上次的排序选择（mode 不在名单里就回默认）
+  try{
+    const s = JSON.parse(localStorage.getItem(SORT_KEY) || 'null');
+    if (s && (!s.mode || SORTS[s.mode])) { sortMode = s.mode || ''; sortDir = s.dir === 'asc' ? 'asc' : 'desc'; }
+  }catch(e){}
+  syncSortUI();
+  render();
 }
 
 $('q').addEventListener('input', ()=>{ page = 1; render(); });
 $('f-platform').addEventListener('change', ()=>{ page = 1; render(); });
 $('f-status').addEventListener('change', ()=>{ page = 1; render(); });
+function syncSortUI(){
+  const dir = $('sort-dir');
+  $('f-sort').value = sortMode;
+  dir.hidden = !SORTS[sortMode];
+  dir.classList.toggle('asc', !!sortMode && sortDir === 'asc');
+}
+$('f-sort').addEventListener('change', ()=>{
+  sortMode = SORTS[$('f-sort').value] ? $('f-sort').value : '';
+  sortDir = SORTS[sortMode] ? SORTS[sortMode].nat : 'desc';
+  saveSort(); syncSortUI(); page = 1; render();
+});
+$('sort-dir').addEventListener('click', ()=>{
+  sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  saveSort(); syncSortUI(); page = 1; render();
+});
 $('reset').addEventListener('click', ()=>{ $('q').value=''; $('f-platform').value=''; $('f-status').value=''; page = 1; render(); });
 $('view-seg').addEventListener('click', e=>{
   const btn = e.target.closest('button'); if(!btn) return;
@@ -957,6 +1047,7 @@ function onRowClick(e){
       }
     }
     syncPinBtn(pb, !!pinnedIds[id]);
+    savePins();
     handleUserToggle(d);
     return;
   }
