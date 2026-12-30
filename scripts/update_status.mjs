@@ -23,7 +23,7 @@ const API_TIMEOUT_MS = 8000;
 const API_FUSE_LIMIT = 3;
 // 整轮时间预算：超过就不再查新的书，把已经查到的写回去（job 上限 15 分钟，留出提交的时间）
 const TIME_BUDGET_MINUTES = 11;
-const ridiStats = { page: 0, api: 0, apiFails: 0, apiSkipped: 0 };
+const ridiStats = { page: 0, api: 0, apiFails: 0, jina: 0, jinaFails: 0 };
 const MAX_RETRIES = 3;
 
 // 可调阈值（单位：天）
@@ -225,6 +225,48 @@ export function parseRidiApi(jsonText, id) {
   };
 }
 
+// ---------------- Ridi Markdown（作品页被 Cloudflare 拦、接口又不通时的最后兜底：经 r.jina.ai 公共阅读器读取，无需密钥） ----------------
+export function parseRidiMarkdown(md, id) {
+  if (!md || !md.includes('Markdown Content:')) throw new Error('Ridi Markdown 内容无效');
+  const kwPos = md.indexOf('## 이 작품의 키워드');
+  const header = kwPos > 0 ? md.slice(0, kwPos) : md.slice(0, 8000);
+  const kwSection = kwPos > 0 ? md.slice(kwPos, kwPos + 900) : '';
+
+  // 关键词标签在 Markdown 里无空格，形如 #연재완결 / #연재중 / #휴재
+  let isCompleted = null;
+  if (kwSection.includes('#연재완결') || kwSection.includes('# 연재완결')) isCompleted = true;
+  else if (kwSection.includes('#연재중') || kwSection.includes('# 연재중')) isCompleted = false;
+  if (isCompleted === null) throw new Error('Ridi Markdown 未识别到官方连载/完结关键词');
+
+  const officialHiatus = kwSection.includes('#휴재') || kwSection.includes('# 휴재');
+
+  // 周期行：头部区域独立成行的 매주 ... / 매일 ...
+  let scheduleLabel = '';
+  const sm = header.match(/^\s*\*?\s*(매주[^\n]+)$/m) || header.match(/^\s*\*?\s*(매일[^\n]*)$/m);
+  if (sm) scheduleLabel = sm[1].trim();
+  const hasFixedSchedule = Boolean(
+    scheduleLabel &&
+    !/비정기|불규칙/.test(scheduleLabel) &&
+    (/매일/.test(scheduleLabel) || /[월화수목금토일]/.test(scheduleLabel))
+  );
+
+  // 日期行：形如 "2026.12.25 업데이트"
+  let lastDateStr = '';
+  const dm = header.match(/(\d{4}\.\d{2}\.\d{2})\s*업데이트/);
+  if (dm) lastDateStr = dm[1];
+
+  return {
+    platform: 'RidiBooks',
+    id: String(id),
+    isCompleted,
+    officialHiatus,
+    hasFixedSchedule,
+    scheduleLabel: scheduleLabel || '(无)',
+    lastMs: parseDateKST(lastDateStr),
+    lastDateStr,
+  };
+}
+
 // ---------------- KakaoPage ----------------
 export function parseKakao(overviewJsonText) {
   const j = JSON.parse(overviewJsonText);
@@ -349,26 +391,36 @@ export function decideStatus(parsed, nowMs = Date.now()) {
 
 async function fetchOneSource(src) {
   if (src.platform === 'RidiBooks') {
-    // 先直连作品页（有周课表；403 不重试直接抛出）；被 Cloudflare 拦下就改走 Ridi 接口（没有课表，按无固定周期算）
+    // 三层兜底：① 作品页直连（有周课表；GitHub 上会被 Cloudflare 403，本机跑没问题）→ ② Ridi 接口（8 秒、不重试、
+    // 连续失败 3 次熔断，机房里它经常卡死）→ ③ r.jina.ai 公共阅读器读 Markdown（慢一点但从 GitHub 一直畅通，
+    // 以前的版本靠它 6 分半跑完 145 本）。三层全失败才放弃这本书
     const brief = e => String(e && e.message || e).slice(0, 60);
     try {
       const parsed = parseRidi(await fetchText(src.url, {}, 20000), src.id);
       ridiStats.page++;
       return parsed;
     } catch (directErr) {
-      if (ridiStats.apiFails >= API_FUSE_LIMIT) {
-        ridiStats.apiSkipped++;
-        throw new Error(`作品页: ${brief(directErr)}；接口前面已失败 ${ridiStats.apiFails} 次，本轮后面不再试`);
+      if (ridiStats.apiFails < API_FUSE_LIMIT) {
+        try {
+          const json = await fetchText(`https://api.ridibooks.com/v2/books/${src.id}`, { Accept: 'application/json', Origin: 'https://ridibooks.com', Referer: 'https://ridibooks.com/' }, API_TIMEOUT_MS, 1);
+          const parsed = parseRidiApi(json, src.id);
+          parsed.viaApi = true;
+          ridiStats.api++;
+          return parsed;
+        } catch (apiErr) {
+          ridiStats.apiFails++;
+          if (ridiStats.apiFails === API_FUSE_LIMIT) console.log(`  ! Ridi 接口连续失败 ${API_FUSE_LIMIT} 次，本轮后面不再试接口（改走 jina 镜像）`);
+        }
       }
       try {
-        const json = await fetchText(`https://api.ridibooks.com/v2/books/${src.id}`, { Accept: 'application/json', Origin: 'https://ridibooks.com', Referer: 'https://ridibooks.com/' }, API_TIMEOUT_MS, 1);
-        const parsed = parseRidiApi(json, src.id);
-        parsed.viaApi = true;
-        ridiStats.api++;
+        const md = await fetchText(`https://r.jina.ai/${src.url}`, { Accept: 'text/plain, */*' }, 20000, 1);
+        const parsed = parseRidiMarkdown(md, src.id);
+        parsed.viaJina = true;
+        ridiStats.jina++;
         return parsed;
-      } catch (apiErr) {
-        ridiStats.apiFails++;
-        throw new Error(`作品页和接口都没取到（作品页: ${brief(directErr)}；接口: ${brief(apiErr)}）`);
+      } catch (jinaErr) {
+        ridiStats.jinaFails++;
+        throw new Error(`作品页 / 接口 / 镜像三层都没取到（页: ${brief(directErr)}；接口: ${ridiStats.apiFails >= API_FUSE_LIMIT ? '已熔断跳过' : '失败'}；镜像: ${brief(jinaErr)}）`);
       }
     }
   }
@@ -399,7 +451,7 @@ async function evaluateBook(book, nowMs) {
           oldStatus: book.status,
           newStatus: decision.status,
           reason: decision.reason,
-          platform: parsed.viaApi ? src.platform + '(接口)' : src.platform,
+          platform: parsed.viaApi ? src.platform + '(接口)' : parsed.viaJina ? src.platform + '+jina' : src.platform,
           url: src.url,
           lastDate: parsed.lastDateStr || (parsed.isCompleted ? '(完结无需日期)' : ''),
           schedule: parsed.scheduleLabel,
@@ -429,34 +481,50 @@ export async function main() {
   const nowMs = Date.now();
   const today = normDate(nowMs);
 
-  console.log(`开始检查 ${books.length} 本书的状态（规则：官方完结→完结；官方休载→停更；有固定周期 ${THRESHOLD_FIXED_DAYS} 天无正篇→停更；无固定周期 ${THRESHOLD_IRREGULAR_DAYS} 天无正篇→停更）`);
+  // 状态只会单向变（连载→停更/完结），所以不用每本每天都查。每天真正要抓的只有三类：
+  // ① 没查过 / 抓取失败的（没有 last_ep，最不了解的先查）；② 快到停更阈值的（last_ep 距今 ≥13 天）；
+  // ③ 停更书（要发现复更）。完结是终态不查；13 天内更新过的连载不可能刚过 14/30 天阈值，也不查。
+  // 书库涨到几千上万本时，涨的是完结存量，这个「要查集」几乎不涨——这才是可扩展的关键
+  const FRESH_SKIP_MS = 13 * 86400000;
+  const toCheck = [], fresh = [], terminal = [];
+  const lastEpMs = b => { const ms = parseDateKST(b.last_ep); return ms == null ? 0 : ms; };
+  books.forEach((b, i) => {
+    if (b.status === '完结') terminal.push(i);
+    else if (b.status === '连载' && lastEpMs(b) && nowMs - lastEpMs(b) < FRESH_SKIP_MS) fresh.push(i);
+    else toCheck.push(i);
+  });
+  toCheck.sort((a, b) => lastEpMs(books[a]) - lastEpMs(books[b]));   // 最旧 / 最不了解的排前面
+  console.log(`开始检查 ${books.length} 本：要查 ${toCheck.length} 本（没查过 / 快到阈值 / 停更），`
+    + `完结 ${terminal.length} 本终态不查，连载且 13 天内更新过 ${fresh.length} 本不可能停更不查；`
+    + `规则：官方完结→完结；官方休载→停更；有固定周期 ${THRESHOLD_FIXED_DAYS} 天无正篇→停更；无固定周期 ${THRESHOLD_IRREGULAR_DAYS} 天无正篇→停更`);
 
-  // 并发 3 本一批，温和抓取；带总时间预算，到点就停（没查的保持原状态），别被 job 的 15 分钟上限整个掐掉、什么都没写回
+  // 并发 3 本一批，温和抓取；带总时间预算，到点就停（没查的保持原状态），别被 job 的上限整个掐掉、什么都没写回
   const results = new Array(books.length);
   const CONCURRENCY = 3;
   const startedAt = Date.now();
   let notChecked = 0;
-  for (let i = 0; i < books.length; i += CONCURRENCY) {
+  for (let i = 0; i < toCheck.length; i += CONCURRENCY) {
     if (Date.now() - startedAt > TIME_BUDGET_MINUTES * 60000) {
-      notChecked = books.length - i;
-      for (let k = i; k < books.length; k++) results[k] = { ok: false, oldStatus: books[k].status, error: `本轮已用满 ${TIME_BUDGET_MINUTES} 分钟，没轮到查` };
+      notChecked = toCheck.length - i;
+      for (let k = i; k < toCheck.length; k++) { const pos = toCheck[k]; results[pos] = { ok: false, oldStatus: books[pos].status, error: `本轮已用满 ${TIME_BUDGET_MINUTES} 分钟，没轮到查` }; }
       break;
     }
-    const slice = books.slice(i, i + CONCURRENCY);
-    const settled = await Promise.allSettled(slice.map(b => evaluateBook(b, nowMs)));
+    const slice = toCheck.slice(i, i + CONCURRENCY);
+    const settled = await Promise.allSettled(slice.map(pos => evaluateBook(books[pos], nowMs)));
     settled.forEach((s, idx) => {
-      const pos = i + idx;
+      const pos = slice[idx];
       results[pos] = s.status === 'fulfilled' ? s.value : { ok: false, oldStatus: books[pos].status, error: String(s.reason && s.reason.message || s.reason) };
     });
     await sleep(800);
     // 每 30 本报一次进度：万一中途被掐，日志里也看得出卡在哪
-    if ((i + CONCURRENCY) % 30 < CONCURRENCY || i + CONCURRENCY >= books.length) {
-      console.log(`  …已查 ${Math.min(i + CONCURRENCY, books.length)}/${books.length} 本（${Math.round((Date.now() - startedAt) / 1000)} 秒）`);
+    if ((i + CONCURRENCY) % 30 < CONCURRENCY || i + CONCURRENCY >= toCheck.length) {
+      console.log(`  …已查 ${Math.min(i + CONCURRENCY, toCheck.length)}/${toCheck.length} 本（${Math.round((Date.now() - startedAt) / 1000)} 秒）`);
     }
   }
-  if (notChecked) console.log(`  ! 已用满 ${TIME_BUDGET_MINUTES} 分钟，后面 ${notChecked} 本这次没查（状态保持不变，明天会再查）`);
-  console.log(`  Ridi 来源：作品页直连成功 ${ridiStats.page} 本，接口兜底成功 ${ridiStats.api} 本，接口失败 ${ridiStats.apiFails} 次`
-    + (ridiStats.apiFails >= API_FUSE_LIMIT ? `（接口连续失败已熔断，后面 ${ridiStats.apiSkipped} 本没再试接口）` : ''));
+  terminal.forEach(pos => { results[pos] = { ok: true, terminal: true, oldStatus: books[pos].status, newStatus: books[pos].status }; });
+  fresh.forEach(pos => { results[pos] = { ok: true, fresh: true, oldStatus: books[pos].status, newStatus: books[pos].status }; });
+  if (notChecked) console.log(`  ! 已用满 ${TIME_BUDGET_MINUTES} 分钟，后面 ${notChecked} 本这次没查（状态保持不变，明天会再查，越旧的越先查）`);
+  console.log(`  Ridi 来源：作品页直连成功 ${ridiStats.page} 本，接口兜底成功 ${ridiStats.api} 本（失败 ${ridiStats.apiFails} 次${ridiStats.apiFails >= API_FUSE_LIMIT ? '，已熔断' : ''}），jina 镜像成功 ${ridiStats.jina} 本（失败 ${ridiStats.jinaFails} 次）`);
 
   const changed = [];
   const unchanged = [];
@@ -464,6 +532,9 @@ export async function main() {
 
   books.forEach((b, i) => {
     const r = results[i];
+    if (r.terminal || r.fresh) return;   // 完结 / 最近更新过：状态不可能变，汇总里带一句就行，不逐本刷屏
+    // 查到了最后正篇日期就记到书上（books.json 的 last_ep 字段），明天的「要查集」靠它算
+    if (r.ok && /^\d{4}-\d{2}-\d{2}$/.test(r.lastDate || '')) b.last_ep = r.lastDate;
     if (!r.ok) {
       failed.push({ book: b, r });
       console.log(`  [保留原状态] ${b.id} ${b.title_zh || b.title_ko}：当前=${b.status}（抓取失败: ${r.error}）`);
@@ -480,10 +551,10 @@ export async function main() {
     }
   });
 
-  console.log(`\n汇总：变更 ${changed.length} 本，保持不变 ${unchanged.length} 本，抓取失败保留原状态 ${failed.length} 本。`);
+  console.log(`\n汇总：变更 ${changed.length} 本，保持不变 ${unchanged.length} 本，完结（终态未查）${terminal.length} 本，最近更新过（不可能停更，未查）${fresh.length} 本，抓取失败保留原状态 ${failed.length} 本。`);
 
-  // 如果一本书都没成功解析（大概率平台封了 runner IP 或网络故障），退出码 1 报警，且不写文件
-  if (changed.length + unchanged.length === 0) {
+  // 如果要查的书一本都没成功解析（大概率平台封了 runner IP 或网络故障），退出码 1 报警，且不写文件
+  if (changed.length + unchanged.length === 0 && toCheck.length > 0) {
     console.error('本次没有任何一本书成功获取状态，已中止且不修改文件。');
     process.exitCode = 1;
     return;
