@@ -17,6 +17,13 @@ import { normDate } from './sync.mjs';
 const BASE_PATH = resolve(process.cwd(), 'books.json');
 const JS_PATH = resolve(process.cwd(), 'books.js');
 const FETCH_TIMEOUT_MS = 25000;
+// Ridi 作品页在 GitHub Actions 上会被 Cloudflare 拦（403），要靠接口兜底；但接口从机房直连经常卡住，
+// 所以给接口的时间短、不重试，连续失败几次就熔断，别让 145 本书每本都干等
+const API_TIMEOUT_MS = 8000;
+const API_FUSE_LIMIT = 3;
+// 整轮时间预算：超过就不再查新的书，把已经查到的写回去（job 上限 15 分钟，留出提交的时间）
+const TIME_BUDGET_MINUTES = 11;
+const ridiStats = { page: 0, api: 0, apiFails: 0, apiSkipped: 0 };
 const MAX_RETRIES = 3;
 
 // 可调阈值（单位：天）
@@ -33,9 +40,9 @@ async function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
-async function fetchText(url, extraHeaders = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+async function fetchText(url, extraHeaders = {}, timeoutMs = FETCH_TIMEOUT_MS, retries = MAX_RETRIES) {
   let lastErr;
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       const res = await fetch(url, {
         headers: {
@@ -61,7 +68,7 @@ async function fetchText(url, extraHeaders = {}, timeoutMs = FETCH_TIMEOUT_MS) {
       lastErr = e;
       // 404 这类明确不存在的页面直接抛出，不浪费时间重试
       if (String(e.message).includes('不重试')) throw e;
-      if (attempt < MAX_RETRIES) await sleep(1500 * attempt);
+      if (attempt < retries) await sleep(1500 * attempt);
     }
   }
   throw lastErr || new Error('请求失败');
@@ -343,16 +350,24 @@ export function decideStatus(parsed, nowMs = Date.now()) {
 async function fetchOneSource(src) {
   if (src.platform === 'RidiBooks') {
     // 先直连作品页（有周课表；403 不重试直接抛出）；被 Cloudflare 拦下就改走 Ridi 接口（没有课表，按无固定周期算）
+    const brief = e => String(e && e.message || e).slice(0, 60);
     try {
-      return parseRidi(await fetchText(src.url, {}, 20000), src.id);
+      const parsed = parseRidi(await fetchText(src.url, {}, 20000), src.id);
+      ridiStats.page++;
+      return parsed;
     } catch (directErr) {
-      const brief = e => String(e && e.message || e).slice(0, 60);
+      if (ridiStats.apiFails >= API_FUSE_LIMIT) {
+        ridiStats.apiSkipped++;
+        throw new Error(`作品页: ${brief(directErr)}；接口前面已失败 ${ridiStats.apiFails} 次，本轮后面不再试`);
+      }
       try {
-        const json = await fetchText(`https://api.ridibooks.com/v2/books/${src.id}`, { Accept: 'application/json', Origin: 'https://ridibooks.com', Referer: 'https://ridibooks.com/' });
+        const json = await fetchText(`https://api.ridibooks.com/v2/books/${src.id}`, { Accept: 'application/json', Origin: 'https://ridibooks.com', Referer: 'https://ridibooks.com/' }, API_TIMEOUT_MS, 1);
         const parsed = parseRidiApi(json, src.id);
         parsed.viaApi = true;
+        ridiStats.api++;
         return parsed;
       } catch (apiErr) {
+        ridiStats.apiFails++;
         throw new Error(`作品页和接口都没取到（作品页: ${brief(directErr)}；接口: ${brief(apiErr)}）`);
       }
     }
@@ -416,10 +431,17 @@ export async function main() {
 
   console.log(`开始检查 ${books.length} 本书的状态（规则：官方完结→完结；官方休载→停更；有固定周期 ${THRESHOLD_FIXED_DAYS} 天无正篇→停更；无固定周期 ${THRESHOLD_IRREGULAR_DAYS} 天无正篇→停更）`);
 
-  // 并发 3 本一批，温和抓取
+  // 并发 3 本一批，温和抓取；带总时间预算，到点就停（没查的保持原状态），别被 job 的 15 分钟上限整个掐掉、什么都没写回
   const results = new Array(books.length);
   const CONCURRENCY = 3;
+  const startedAt = Date.now();
+  let notChecked = 0;
   for (let i = 0; i < books.length; i += CONCURRENCY) {
+    if (Date.now() - startedAt > TIME_BUDGET_MINUTES * 60000) {
+      notChecked = books.length - i;
+      for (let k = i; k < books.length; k++) results[k] = { ok: false, oldStatus: books[k].status, error: `本轮已用满 ${TIME_BUDGET_MINUTES} 分钟，没轮到查` };
+      break;
+    }
     const slice = books.slice(i, i + CONCURRENCY);
     const settled = await Promise.allSettled(slice.map(b => evaluateBook(b, nowMs)));
     settled.forEach((s, idx) => {
@@ -427,7 +449,14 @@ export async function main() {
       results[pos] = s.status === 'fulfilled' ? s.value : { ok: false, oldStatus: books[pos].status, error: String(s.reason && s.reason.message || s.reason) };
     });
     await sleep(800);
+    // 每 30 本报一次进度：万一中途被掐，日志里也看得出卡在哪
+    if ((i + CONCURRENCY) % 30 < CONCURRENCY || i + CONCURRENCY >= books.length) {
+      console.log(`  …已查 ${Math.min(i + CONCURRENCY, books.length)}/${books.length} 本（${Math.round((Date.now() - startedAt) / 1000)} 秒）`);
+    }
   }
+  if (notChecked) console.log(`  ! 已用满 ${TIME_BUDGET_MINUTES} 分钟，后面 ${notChecked} 本这次没查（状态保持不变，明天会再查）`);
+  console.log(`  Ridi 来源：作品页直连成功 ${ridiStats.page} 本，接口兜底成功 ${ridiStats.api} 本，接口失败 ${ridiStats.apiFails} 次`
+    + (ridiStats.apiFails >= API_FUSE_LIMIT ? `（接口连续失败已熔断，后面 ${ridiStats.apiSkipped} 本没再试接口）` : ''));
 
   const changed = [];
   const unchanged = [];
