@@ -617,13 +617,14 @@ def book_from_detail(j, bid, publish_date=""):
              if isinstance(x, dict) and x.get("type") == "intro"]
     rt = d.get("rating") or {}
     agg = {"count": int(rt.get("count") or 0), "score": float(rt.get("score") or 0)} if rt.get("count") else None
+    cover = (md.get("cover") or {}).get("url") or ""
     return {"book_id": bid, "title": title, "authors": d.get("authors") or [], "categories": d.get("categories") or [],
             "publisher": {"name": (md.get("publisher") or {}).get("name") or ""},
             "publication_date": publish_date or (f"{reg[:4]}-{reg[4:6]}-{reg[6:8]}" if len(reg) >= 8 else ""),
             "introduction": {"description": "\n".join(x for x in intro if x)},
             "serial": {"title": title, "total": md.get("seriesOpenedNonTrialCount"),
                        "completion": bool(md.get("seriesIsComplete"))},
-            "set": bool(md.get("isSetBook")), "ratings": [], "rating_agg": agg}
+            "set": bool(md.get("isSetBook")), "ratings": [], "rating_agg": agg, "cover": cover}
 
 
 # 同一作品的不同版本/套装标记：只剥这些（개정판 | 진혼기 → 진혼기）。
@@ -1035,6 +1036,12 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
     authors = [a.get("name") for a in (book.get("authors") or []) if a.get("name")]
     author_ids = [str(a.get("author_id") or a.get("authorId")) for a in (book.get("authors") or [])
                   if (a.get("author_id") or a.get("authorId"))]
+    # 封面：Ridi 图床的直链（img.ridicdn.net）。榜单接口给 cover{large,small}，重审的 book_from_detail 给 metadata.cover.url（字符串）；
+    # 连载书优先用 series 封面（榜单里 cover 是第 1 卷的，系列封面才是读者认识的那张）
+    sc = serial.get("cover") or {}
+    bc = book.get("cover") or {}
+    cover = ((sc.get("large") if isinstance(sc, dict) else "") or
+             (bc.get("large") if isinstance(bc, dict) else (bc or "")) or "")
     return {
         "id": bid,
         "ridi_id": bid,
@@ -1057,6 +1064,8 @@ def to_candidate(book, rank, reviews, summary, alt_versions=None, hits=None, zh=
         "platform_reviews": {},
         "title_zh_hint": zh or "",
         "hint_src": zh_src or "",
+        # 封面直链（导出书库时带进 books.json；没有就留空，网站不显示）
+        "cover": str(cover or ""),
     }
 
 
@@ -1789,6 +1798,8 @@ SCRIPT = r"""
         platforms:uniq(urls.map(function(u){ return platOf(u)[0]; })), status:cd.completed?'完结':'连载', derivatives:derivs,
         url:urls[0], verified:'已核实', updated_at:today,
         urls:urls, disputed:false, feedbacks:[] };
+      // 封面直链（screen.py 从榜单 / 详情接口带出来的）；没有就不写字段，网站上不显示
+      if(cd.cover) entry.cover_url=cd.cover;
       if(names.length>1){ var e2={}; Object.keys(entry).forEach(function(k){ e2[k]=entry[k]; if(k==='title_zh') e2.title_zh_aliases=names.slice(1); }); entry=e2; }
       if(!entry.title_zh) noZh.push(entry.title_ko||c.dataset.id);
       if(urls.length>1) nMulti++;
@@ -2578,8 +2589,13 @@ def build_review_html(src, screened, out_path, lib=None, recycle=None, watch_inf
   <div class="recycle-list">{pc}</div>
 </details>"""
     # 导出用的候选精简数据（给审核页里的 JS 生成新书条目；回收站 / 搁置区里的书也在内）
-    cand_payload = [{"id": c.get("ridi_id") or c.get("id"), "title_ko": c.get("title_ko", ""),
-                     "completed": bool(c.get("completed")), "url": c.get("url", "")} for c in cands]
+    cand_payload = []
+    for c in cands:
+        d = {"id": c.get("ridi_id") or c.get("id"), "title_ko": c.get("title_ko", ""),
+             "completed": bool(c.get("completed")), "url": c.get("url", "")}
+        if c.get("cover"):
+            d["cover"] = c["cover"]
+        cand_payload.append(d)
     for e in list(recycle) + list(pending):
         rid, u = str(e.get("id") or ""), e.get("url") or ""
         cand_payload.append({"id": rid, "title_ko": e.get("title_ko", ""), "completed": bool(e.get("completed")), "url": u})
