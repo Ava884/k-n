@@ -274,7 +274,9 @@
     display:block;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     font-size:11px;font-weight:700;letter-spacing:.26em;color:var(--brand);margin-bottom:4px;
   }
-  header .sub{font-family:"Noto Serif SC","Songti SC",SimSun,serif;letter-spacing:.03em;margin-top:6px}
+  /* 副标题（开站天数 / 共 N 条）：普通正文字体。之前用衬线 + 字距，在没有装思源宋体的设备上
+     回退到宋体，小字号 + 字距会显得又散又乱（用户反馈「字间距特别宽」），所以这里改回默认字体 */
+  header .sub{margin-top:6px}
   /* 链接统一用主题色，不再用浏览器默认蓝 */
   .rowcard .detail a{color:var(--brand);text-decoration-thickness:1px;text-underline-offset:2px}
   @media (hover:hover){ .rowcard .detail a:hover{color:var(--text)} }
@@ -517,6 +519,11 @@ const SITE = {
   feedbackForm: 'https://my.feishu.cn/share/base/form/shrcnKC18U4TxzjwCW6g77t84Ug'     // 纠错反馈 表单链接
 };
 
+// 开站日期（标题下方「开站 N 天」用）：取自书库里最早收录那本书的日期，冻结成常量——
+// 不在页面里动态取最小值，因为 updated_at 会随状态更新刷新，动态算会让天数突然变小。
+// 想改成别的日期就改这一行；留空 '' 则不显示开站天数
+const SITE_SINCE = '2026-12-21';
+
 const PLATFORMS = ['KakaoPage','RidiBooks','NaverSeries'];
 const PLATFORM_SHORT = {'KakaoPage':{s:'K',c:'k'},'RidiBooks':{s:'R',c:'r'},'NaverSeries':{s:'N',c:'n'}};
 // 兼容数据里旧的大小写写法（如 Ridibooks / ridibooks）
@@ -672,7 +679,18 @@ function render(){
     else cnt.pending++;
   });
   // 总数与各状态数量统一显示在标题下方；标签页只保留名称，宽度一致
-  const subParts = [`共 ${ALL.length} 条`];
+  // 「开站 N 天」：从 SITE_SINCE 算到今天（开站当天算第 1 天）；日期没填 / 不是合法日期 / 还没到站庆就整个不显示
+  let sincePart = '';
+  if (SITE_SINCE) {
+    const since = Date.parse(SITE_SINCE);
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.floor((todayUtc - since) / 86400000) + 1;
+    if (Number.isFinite(days) && days >= 1) sincePart = `DAY ${days}`;
+  }
+  const subParts = [];
+  if (sincePart) subParts.push(sincePart);
+  subParts.push(`共 ${ALL.length} 条`);
   if (cnt.main) subParts.push(`已核实 ${cnt.main}`);
   if (cnt.pending) subParts.push(`待核实 ${cnt.pending}`);
   if ($('q').value.trim() || $('f-platform').value || $('f-status').value) subParts.push(`当前 ${total} 条`);
