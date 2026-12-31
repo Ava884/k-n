@@ -1094,7 +1094,7 @@
       "KakaoPage",
       "NaverSeries"
     ],
-    "status": "连载",
+    "status": "完结",
     "derivatives": [],
     "url": "https://ridibooks.com/books/3885043768",
     "urls": [
@@ -1103,10 +1103,11 @@
       "https://series.naver.com/novel/detail.series?productNo=12204798"
     ],
     "verified": "已核实",
-    "updated_at": "2026-12-27",
+    "updated_at": "2027-01-01",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/3885043768/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=loiau/dJMcadX2QdB/nYggbFiK9yELmj4LC20jjK&filename=o1/dims/resize/384",
+    "last_ep": "2026-10-01"
   },
   {
     "id": "b043",
@@ -1211,7 +1212,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/4402003869/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bhUBVi/hAMB4Z8lok/04oWkD9RINmYOFmzMdwBGK&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b048",
@@ -2033,7 +2035,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/5039014133/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=2FsYe/dJMcadp9gwc/dev2ZNZ6kAwSuTR8iRgKik&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b088",
@@ -2097,7 +2100,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/5039016660/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=3wVAg/dJMcagNTvw6/MHHejgKsRKR2MdhbQOu0A1&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b091",
@@ -2301,7 +2305,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/1561001872/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=Atv2s/hzN2h5utIH/k5ZPH9P6fVv0pwJrUNQCO1&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b101",
@@ -2485,7 +2490,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/102127388/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=b71mjT/dJMcaiwcPkJ/o3yS4TCcyPbR7sfW1KZEp0&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b110",
@@ -2629,7 +2635,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/4544008578/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=cryQUp/hALR0qxkoC/1T0rFVbkfthKbY59p6P75k&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b117",
@@ -2693,7 +2700,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/425681580/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=0cWjO/dJMcackDoaq/pKXCMMBK3pBAwcSptmwSn0&filename=o1/dims/resize/384",
+    "last_ep": "2026-12-23"
   },
   {
     "id": "b120",
