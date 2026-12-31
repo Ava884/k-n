@@ -8,11 +8,11 @@
     ],
     "status": "停更",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://page.kakao.com/content/65171279",
     "verified": "已核实",
-    "updated_at": "2026-12-21",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://page.kakao.com/content/65171279"
     ],
@@ -30,15 +30,19 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画",
+      "韩版电子书",
       "韩版实体书",
-      "台版电子书",
-      "台版实体书",
-      "韩版电子书"
+      "韩版网络漫画",
+      "韩版实体漫画",
+      "繁体电子书",
+      "繁体实体书",
+      "繁体网络漫画",
+      "繁体实体漫画",
+      "简体实体书"
     ],
     "url": "https://page.kakao.com/content/56325530",
     "verified": "已核实",
-    "updated_at": "2026-12-24",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://page.kakao.com/content/56325530",
       "https://ridibooks.com/books/2057280252"
@@ -134,11 +138,11 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://series.naver.com/novel/detail.series?productNo=10373134",
     "verified": "已核实",
-    "updated_at": "2026-12-21",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://series.naver.com/novel/detail.series?productNo=10373134"
     ],
@@ -180,12 +184,12 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画",
-      "韩版电子书"
+      "韩版电子书",
+      "韩版网络漫画"
     ],
     "url": "https://page.kakao.com/content/68374719",
     "verified": "已核实",
-    "updated_at": "2026-12-24",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://page.kakao.com/content/68374719",
       "https://ridibooks.com/books/2008055409"
@@ -265,11 +269,12 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画"
+      "韩版电子书",
+      "韩版网络漫画"
     ],
     "url": "https://ridibooks.com/books/5211000001",
     "verified": "已核实",
-    "updated_at": "2026-12-21",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://ridibooks.com/books/5211000001"
     ],
@@ -308,11 +313,14 @@
     "status": "完结",
     "derivatives": [
       "韩版电子书",
-      "漫画"
+      "韩版实体书",
+      "韩版网络漫画",
+      "韩版有声书",
+      "电视剧"
     ],
     "url": "https://page.kakao.com/content/53742689",
     "verified": "已核实",
-    "updated_at": "2026-12-25",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://page.kakao.com/content/53742689",
       "https://ridibooks.com/books/2155022129",
@@ -332,11 +340,11 @@
     ],
     "status": "连载",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://page.kakao.com/content/61847828",
     "verified": "已核实",
-    "updated_at": "2026-12-21",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://page.kakao.com/content/61847828"
     ],
@@ -491,7 +499,7 @@
     ],
     "status": "连载",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://page.kakao.com/content/57668776",
     "urls": [
@@ -500,7 +508,7 @@
     "verified": "已核实",
     "disputed": false,
     "submitted_at": "2026-12-23T10:30:04.000Z",
-    "updated_at": "2026-12-23",
+    "updated_at": "2027-01-01",
     "feedbacks": [],
     "last_ep": "2026-12-30"
   },
@@ -519,8 +527,8 @@
     "status": "完结",
     "derivatives": [
       "韩版电子书",
-      "有声书",
-      "台版实体书"
+      "韩版有声书",
+      "繁体实体书"
     ],
     "url": "https://ridibooks.com/books/2378009513",
     "urls": [
@@ -531,7 +539,7 @@
     "verified": "已核实",
     "disputed": false,
     "submitted_at": "2026-12-23T11:09:42.000Z",
-    "updated_at": "2026-12-24",
+    "updated_at": "2027-01-01",
     "feedbacks": [],
     "last_ep": "2022-07-01",
     "cover_url": "https://img.ridicdn.net/cover/2378009513/large"
@@ -637,8 +645,8 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画",
-      "韩版电子书"
+      "韩版电子书",
+      "韩版网络漫画"
     ],
     "url": "https://ridibooks.com/books/4621000474",
     "urls": [
@@ -649,7 +657,7 @@
     "verified": "已核实",
     "disputed": false,
     "submitted_at": "2026-12-23T11:06:27.000Z",
-    "updated_at": "2026-12-23",
+    "updated_at": "2027-01-01",
     "feedbacks": [],
     "last_ep": "2026-05-21",
     "cover_url": "https://img.ridicdn.net/cover/4621000474/large"
@@ -666,8 +674,8 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画",
-      "韩版电子书"
+      "韩版电子书",
+      "韩版网络漫画"
     ],
     "url": "https://ridibooks.com/books/4621000226",
     "urls": [
@@ -678,7 +686,7 @@
     "verified": "已核实",
     "disputed": false,
     "submitted_at": "2026-12-23T11:04:22.000Z",
-    "updated_at": "2026-12-23",
+    "updated_at": "2027-01-01",
     "feedbacks": [],
     "last_ep": "2026-05-22",
     "cover_url": "https://img.ridicdn.net/cover/4621000226/large"
@@ -2703,11 +2711,11 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://ridibooks.com/books/2065159352",
     "verified": "已核实",
-    "updated_at": "2026-12-28",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://ridibooks.com/books/2065159352",
       "https://series.naver.com/novel/detail.series?productNo=14863170",
@@ -2966,11 +2974,11 @@
     ],
     "status": "完结",
     "derivatives": [
-      "漫画"
+      "韩版网络漫画"
     ],
     "url": "https://ridibooks.com/books/777197383",
     "verified": "已核实",
-    "updated_at": "2026-12-29",
+    "updated_at": "2027-01-01",
     "urls": [
       "https://ridibooks.com/books/777197383",
       "https://series.naver.com/novel/detail.series?productNo=14811766",
