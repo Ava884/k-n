@@ -18,7 +18,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-08-11"
+    "last_ep": "2026-08-11",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=5oIxI/dJMcafAt0tk/JNjUDemODsPkOiHKChxAZ1&filename=o1/dims/resize/384"
   },
   {
     "id": "b002",
@@ -72,7 +73,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-29"
+    "last_ep": "2026-12-29",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=btjfCQ/dJMcahLfJ8y/YxTkQukBTc1NgdxzctDOqK&filename=o1/dims/resize/384"
   },
   {
     "id": "b004",
@@ -350,7 +352,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bdoUcE/hAFPMS8kDW/3Lf0zzy8KLaEnkq7iPU5HK&filename=o1/dims/resize/384"
   },
   {
     "id": "b016",
@@ -369,7 +372,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=3J9cn/dJMcabscFqT/SbJSPie1lM6CWdQ9kC2Vi1&filename=o1/dims/resize/384"
   },
   {
     "id": "b017",
@@ -388,7 +392,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=dndR9C/dJMcair1RyX/GjZxz8NcJITJhSIT4VWsZ1&filename=o1/dims/resize/384"
   },
   {
     "id": "b018",
@@ -407,7 +412,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=beJs2h/dJMcajiFJdp/muEpMFw01Sg7KkbcSqqbmk&filename=o1/dims/resize/384"
   },
   {
     "id": "b019",
@@ -426,7 +432,8 @@
     ],
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-25"
+    "last_ep": "2026-12-25",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=cimCi9/dJMcabSzeHn/ipqdHS8XqoURbaJYkMXx6K&filename=o1/dims/resize/384"
   },
   {
     "id": "b020",
@@ -510,7 +517,8 @@
     "submitted_at": "2026-12-23T10:30:04.000Z",
     "updated_at": "2027-01-01",
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-30",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=lgK8h/dJMcaipiEqt/vACMewLDt0ph4Cz9u6gD8K&filename=o1/dims/resize/384"
   },
   {
     "id": "s_reczz28oxb0ihy13",
@@ -563,7 +571,8 @@
     "submitted_at": "2026-12-23T11:11:57.000Z",
     "updated_at": "2026-12-23",
     "feedbacks": [],
-    "last_ep": "2026-12-30"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=dH1UHb/dJMcaguE9Mo/TZeDeNGk2geUDUPJh7hjN1&filename=o1/dims/resize/384"
   },
   {
     "id": "s_reczz28oxhW6TvSV",
@@ -631,7 +640,7 @@
     "updated_at": "2026-12-23",
     "feedbacks": [],
     "last_ep": "2024-04-17",
-    "cover_url": "https://img.ridicdn.net/cover/425378369/large"
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=LdmF5/hAd4S0gtzf/7TmfKwX4pIszah9xQzuOQk&filename=o1/dims/resize/384"
   },
   {
     "id": "s_reczz28oxkIwEgSQ",
@@ -1012,7 +1021,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2018-04-05"
+    "last_ep": "2018-04-05",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=1Sp6D/hybOYI4UZ6/lmnh0KATw4IiEPuTER4pX1&filename=o1/dims/resize/384"
   },
   {
     "id": "b039",
@@ -1152,7 +1162,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2025-04-11"
+    "last_ep": "2025-04-11",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bVfnMP/dJMb9NVZIlO/szAv6ukRcLVEJ1ow5mMW91&filename=o1/dims/resize/384"
   },
   {
     "id": "b046",
@@ -1415,7 +1426,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2022-02-05"
+    "last_ep": "2022-02-05",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=nR5Xs/hyqFfJBIO9/lXy4YjqmRDBNmocSUnzNIk&filename=o1/dims/resize/384"
   },
   {
     "id": "b059",
@@ -1435,7 +1447,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2020-07-30"
+    "last_ep": "2020-07-30",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=N7Gm8/hyuhnR5Z1C/Fe9VHNCutINOKP1FM9Wj5K&filename=o1/dims/resize/384"
   },
   {
     "id": "b060",
@@ -1455,7 +1468,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-08"
+    "last_ep": "2026-12-08",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bXOldJ/hAHIoJHX4L/taJyFVkphnPTmLckcAq190&filename=o1/dims/resize/384"
   },
   {
     "id": "b061",
@@ -1475,7 +1489,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2022-01-16"
+    "last_ep": "2022-01-16",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=cMjVzC/hymrlOMCTO/7t5WmY4wnECsa8krsj00vk&filename=o1/dims/resize/384"
   },
   {
     "id": "b062",
@@ -1518,7 +1533,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2025-11-11"
+    "last_ep": "2025-11-11",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=lbJi7/hyzcKaoZ4V/AUYitsMJHn4l0QyTDZLOS1&filename=o1/dims/resize/384"
   },
   {
     "id": "b064",
@@ -1538,7 +1554,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2023-11-27"
+    "last_ep": "2023-11-27",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=cNeDPD/hAC1N1pO4l/vFcHG8ZIE4wmjyBwPdIEAK&filename=o1/dims/resize/384"
   },
   {
     "id": "b065",
@@ -1578,7 +1595,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2025-08-16"
+    "last_ep": "2025-08-16",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=XzpBe/hAd4QV9How/kNZTfTKcfUXlLKiKxh8rV1&filename=o1/dims/resize/384"
   },
   {
     "id": "b067",
@@ -1598,7 +1616,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2018-07-27"
+    "last_ep": "2018-07-27",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=efyKaz/hyikE5p5PA/m4bUAxZQq5KYgAfFQC0Fqk&filename=o1/dims/resize/384"
   },
   {
     "id": "b068",
@@ -1638,7 +1657,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2018-02-13"
+    "last_ep": "2018-02-13",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bRQeVs/hyeRjpKD0B/K0Lpm01PikMmnvjKkPJJe1&filename=o1/dims/resize/384"
   },
   {
     "id": "b070",
@@ -1658,7 +1678,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2019-04-23"
+    "last_ep": "2019-04-23",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=9ikte/hymreavgEl/UeHk1TgAYjLkNMTw7lIHmK&filename=o1/dims/resize/384"
   },
   {
     "id": "b071",
@@ -1678,7 +1699,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2024-02-14"
+    "last_ep": "2024-02-14",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=bQLAga/hAd4AF1y2G/Kbut9kWwtZp6AYT2YaUFV0&filename=o1/dims/resize/384"
   },
   {
     "id": "b072",
@@ -1718,7 +1740,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "last_ep": "2026-12-29"
+    "last_ep": "2026-12-31",
+    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=IGgz6/dJMcacpoOWs/SE62XAsqB2UyYHKUWXj5K1&filename=o1/dims/resize/384"
   },
   {
     "id": "b074",
