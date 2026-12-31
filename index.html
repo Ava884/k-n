@@ -407,15 +407,10 @@
     details.rowcard > summary{display:grid;grid-template-columns:var(--rc-arrow) minmax(0,1fr);column-gap:var(--rc-gap);align-items:start;padding:var(--rc-pad)}
     .tri{grid-column:1;grid-row:1;align-self:start;margin-top:0}
     .srow{grid-column:2;grid-row:1;min-width:0;flex-direction:column;align-items:stretch;gap:var(--rc-gap-y)}
-    /* 手机上展开同样是封面左 / 文字右，封面小一号。
-       有封面时封面高度跟着右侧文字列走：起步 78（= 书名+译名+标签三行的高度），文字列更高就拉伸到最多 100，顶对齐裁切。
-       这样「衍生」始终紧跟标签行，不会因为封面比文字高而在中间多出一段空白；文字列更高时封面也不会孤零零悬在上面留一块空。
-       注意：高度必须保持 auto 才能被拉伸，所以用 aspect-ratio 把起步比例定成 64:78（不能直接写 height:78px，那样就不拉伸了；
-       也不能不管比例，那样会跟着原图比例走，三行文字的卡又会被撑出空档） */
+    /* 手机上展开同样是封面左 / 文字右，封面固定 64×92、不拉伸不变形（用户明确要求：封面就是封面，不要跟着字段收缩）。
+       文字列比封面矮时，衍生从封面下面开始；文字列比封面高时，封面顶对齐、下面留白 —— 两种都比变形好看 */
     details.rowcard[open] .srow{flex-direction:row;align-items:flex-start;gap:8px}
-    details.rowcard[open] .srow .cover{width:64px;height:92px}
-    details.rowcard[open].has-cover .srow{align-items:stretch}
-    details.rowcard[open].has-cover .srow .cover{height:auto;aspect-ratio:64/78;max-height:100px;object-position:center top}
+    details.rowcard[open] .srow .cover{width:64px;height:92px;object-fit:cover}
     .zhline{display:flex}
     .rowend{grid-column:2;grid-row:1;justify-self:end;align-self:start;margin-left:0;margin-top:1px;gap:6px}
     .srow .ko{padding-right:54px}
