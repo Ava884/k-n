@@ -24,8 +24,7 @@ const API_FUSE_LIMIT = 3;
 // 整轮时间预算：超过就不再查新的书，把已经查到的写回去（job 上限 15 分钟，留出提交的时间）
 const TIME_BUDGET_MINUTES = 11;
 const ridiStats = { page: 0, api: 0, apiFails: 0, jina: 0, jinaFails: 0 };
-let kakaoKeyDumped = 0;   // 已打印过 thumbnail 原始结构的次数（前 3 本无条件打，之后只在认不出时打）
-let kakaoDumpedFull = false;
+let kakaoDumpedFull = false;   // 卡考封面字段没认出来时打一行原始值（每轮只打一次）
 const MAX_RETRIES = 3;
 
 // 可调阈值（单位：天）
@@ -285,28 +284,30 @@ export function parseKakao(overviewJsonText) {
   const p = String(c.pub_period || '').trim();
   const hasFixedSchedule = Boolean(p && !/비정기|불규칙/.test(p) && (/매일/.test(p) || /[월화수목금토일]/.test(p)));
   const lastDateStr = String(c.last_slide_added_dt || '').slice(0, 10);
-  // 封面：日志实测返回里是 content.thumbnail，但它的内部结构没见过（上一版按"值是地址字符串"去取，结果一个都没取到）。
-  // 现在不管它是字符串 / 数组 / 嵌套几层的对象，全部递归扒出里面的字符串，再逐个过白名单；
-  // 一个都没有时把 thumbnail 本身的 JSON 打一行出来（之前只打键名，看不出结构）
-  const coverCands = [];
-  const collect = (v, depth = 0) => {
-    if (v == null || depth > 5) return;
-    if (typeof v === 'string') { coverCands.push(v); return; }
-    if (typeof v === 'object') Object.values(v).forEach(x => collect(x, depth + 1));
-  };
-  collect(c.thumbnail);
-  for (const k of ['cover_imageurl', 'coverImageUrl', 'imageurl', 'cover', 'image', 'thumbnail_url']) collect(c[k]);
-  const coverUrls = coverCands.map(u => extractCover(u)).filter(Boolean);
-  // 多个可用地址时优先大图（路径里带 original / large 的），否则取最后一个（缩略图列表通常从小到大排）
-  const big = coverUrls.find(u => /original|large/i.test(u));
-  const coverUrl = big || coverUrls[coverUrls.length - 1] || '';
-  // 调试：前 3 本无条件打印 thumbnail 的原始结构（不管认没认出来），一次定位真实格式；之后只在认不出时打印
-  if ((!coverUrl || kakaoKeyDumped < 3) && kakaoKeyDumped < 3) {
-    kakaoKeyDumped++;
-    console.log(`  [kakao] thumbnail 原始结构 #${kakaoKeyDumped}：${JSON.stringify(c.thumbnail).slice(0, 500)} → 提取结果：${coverUrl || '(空)'}`);
-  } else if (!coverUrl && !kakaoDumpedFull) {
+  // 封面：2027-01-01 日志实测 —— content.thumbnail 是一个 40 位的资源 kid 哈希（例 "5oIxI/dJMcafAt0tk/JNjUDemODsPkOiHKChxAZ1"），
+  // 不是地址。真实封面 = 固定前缀 + kid，和 Ridi 一样零请求可拼（浏览器抓包 + 热链测试 200 image/jpeg 确认）：
+  //   https://page-images.kakaoentcdn.com/download/resource?kid={thumbnail}&filename=o1/dims/resize/384
+  // 兼容：如果哪天接口直接给了完整地址（http 开头 / 白名单域名），也照常接受
+  // kid 里的 / 不编码：浏览器实际加载的就是原样的 /，而且上面的正则已限定字符集，没有注入风险
+  const KAKAO_COVER = kid => `https://page-images.kakaoentcdn.com/download/resource?kid=${kid}&filename=o1/dims/resize/384`;
+  let coverUrl = '';
+  const th = c.thumbnail;
+  if (typeof th === 'string' && th.trim()) {
+    const t = th.trim();
+    if (/^https?:\/\//i.test(t) || t.startsWith('//')) coverUrl = extractCover(t);
+    else if (/^[A-Za-z0-9+/_\-=%.]{10,}$/.test(t)) coverUrl = KAKAO_COVER(t);
+  } else if (th && typeof th === 'object') {
+    // 对象 / 数组形式：把里面的字符串全扒出来，优先认地址，其次认哈希
+    const cands = [];
+    const collect = (v, d = 0) => { if (v == null || d > 5) return; if (typeof v === 'string') { cands.push(v.trim()); return; } if (typeof v === 'object') Object.values(v).forEach(x => collect(x, d + 1)); };
+    collect(th);
+    const direct = cands.map(u => extractCover(u)).find(Boolean);
+    if (direct) coverUrl = direct;
+    else { const kid = cands.find(s => /^[A-Za-z0-9+/_\-=%.]{10,}$/.test(s)); if (kid) coverUrl = KAKAO_COVER(kid); }
+  }
+  if (!coverUrl && !kakaoDumpedFull) {
     kakaoDumpedFull = true;
-    console.log(`  [kakao] 封面字段没认出来，thumbnail = ${JSON.stringify(c.thumbnail).slice(0, 500)}`);
+    console.log(`  [kakao] 封面字段没认出来，thumbnail = ${JSON.stringify(c.thumbnail).slice(0, 300)}`);
   }
 
   return {
@@ -389,7 +390,7 @@ function totalCountSafe(s) {
 
 // ---------------- 封面直链（顺手记：查状态时本来就在问各家平台，从同一个返回里把封面拿出来） ----------------
 // 图床域名白名单（和 index.html 的 COVER_SITES 同一批）；协议相对 // 开头的补 https；http 升 https；没有 / 域名不对 → ''
-// KakaoPage 的缩略图除了 kakaocdn.net，还常挂在 kakaopage.com / daumcdn.net 的子域上，一起放行
+// KakaoPage 的封面在 page-images.kakaoentcdn.com（kid 哈希拼出来的地址）；kakaocdn / kakaopage / daumcdn 是备用图床
 export function extractCover(raw) {
   const u = String(raw || '').trim();
   if (!u) return '';
@@ -397,7 +398,7 @@ export function extractCover(raw) {
   try {
     const p = new URL(full);
     const h = p.hostname.toLowerCase();
-    const ok = ['img.ridicdn.net', 'kakaocdn.net', 'kakaopage.com', 'daumcdn.net', 'pstatic.net', 'naver.net'].some(d => h === d || h.endsWith('.' + d));
+    const ok = ['img.ridicdn.net', 'kakaocdn.net', 'kakaoentcdn.com', 'kakaopage.com', 'daumcdn.net', 'pstatic.net', 'naver.net'].some(d => h === d || h.endsWith('.' + d));
     return ok ? full.replace(/^http:\/\//i, 'https://') : '';
   } catch { return ''; }
 }
