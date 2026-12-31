@@ -310,6 +310,45 @@ export function parseFieldOptions(fieldsResponse, fieldNames) {
   return out;
 }
 
+// 衍生标签改名跟随：飞书里改了多选选项的名字（如「漫画」→「韩版网络漫画」），书库里已存的旧名字
+// 不会自己变。这里把书库里的每个标签和飞书当前选项对一遍：
+//   · 标签在当前选项里 → 不动
+//   · 标签不在当前选项里，但当前选项里恰有一个去掉「韩版/繁体/台版/简体」前缀后和它一样的 → 换成新名字
+//   · 其它情况（对不上 / 对上多个）→ 原样保留，绝不删
+// 返回 { books, renames:[{title, from, to}] }；没有变化时 books 就是原数组
+export function followDerivRenames(books, currentOptions) {
+  const opts = (Array.isArray(currentOptions) ? currentOptions : []).map(s => String(s || '').trim()).filter(Boolean);
+  if (!opts.length) return { books, renames: [] };
+  const optSet = new Set(opts);
+  const strip = s => String(s || '').trim().replace(/^(韩版|繁体|台版|简体)/, '');
+  // 去前缀后的名字 → 飞书当前选项里有哪些（可能多个，多个就不敢动）
+  const byStripped = new Map();
+  for (const o of opts) {
+    const k = strip(o);
+    if (!byStripped.has(k)) byStripped.set(k, []);
+    byStripped.get(k).push(o);
+  }
+  const renames = [];
+  const out = books.map(b => {
+    const cur = Array.isArray(b.derivatives) ? b.derivatives : [];
+    if (!cur.length) return b;
+    let changed = false;
+    const next = cur.map(tag => {
+      const t = String(tag || '').trim();
+      if (!t || optSet.has(t)) return tag;
+      const cands = byStripped.get(strip(t)) || [];
+      if (cands.length !== 1) return tag;
+      changed = true;
+      renames.push({ title: b.title_zh || b.title_ko || b.id, from: t, to: cands[0] });
+      return cands[0];
+    });
+    // 换完去重（「漫画」和「韩版网络漫画」同时存在时合并成一个）
+    const uniq = [...new Set(next)];
+    return changed ? { ...b, derivatives: uniq } : b;
+  });
+  return { books: out, renames };
+}
+
 export function buildVocab(prev, fieldOptions, nowIso) {
   const p = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
   // 飞书里读不到某个字段的选项（字段改名 / 接口没权限）时沿用上一版，别把已有的选项弄丢
@@ -385,6 +424,7 @@ export function syncBooks({
   const warnings = [];
   const accepted = [];
   const removed = new Set();
+  const mergedDerivChanges = [];   // 同名合并时衍生跟着飞书变了的书记录（Sync 日志里逐本打印）
   const reviewStats = { approved: 0, rejected: 0 };
   let blankRows = 0;
 
@@ -464,10 +504,16 @@ export function syncBooks({
         }
         if (curPlats.length) existing.platforms = curPlats;
       }
-      // 衍生 / 状态：以提交表这一行当前填的为准（多选以勾选结果为准，清空则保留旧值不动）
+      // 衍生 / 状态：以提交表这一行当前填的为准。
+      // 衍生：飞书这一行勾了什么就以它为准（改选项 / 换选项都会同步到网页）；勾选为空时保留旧值 ——
+      // 飞书 API 里"没填过"和"主动清空"都返回空数组，分不开，按空就清空会把别的来源写进去的衍生误删。
+      // 每次有变化都记到 mergedDerivChanges，Sync 日志里能看到是哪本书从什么变成了什么。
       {
         const deriv = listOf(fld[F.submitDeriv]);
-        if (deriv.length) existing.derivatives = deriv;
+        if (deriv.length && JSON.stringify(existing.derivatives || []) !== JSON.stringify(deriv)) {
+          mergedDerivChanges.push({ title: existing.title_zh || existing.title_ko, from: (existing.derivatives || []).join('/') || '(空)', to: deriv.join('/') });
+          existing.derivatives = deriv;
+        }
         const st = str(fld[F.submitStatus]);
         if (st) existing.status = st;
       }
@@ -640,6 +686,7 @@ export function syncBooks({
       rejected,
       warnings,
       unmatchedFeedbacks,
+      mergedDerivChanges,
       blankRows,
       reviewStats,
       disputedCount: books.filter(b => b.disputed).length,
@@ -705,6 +752,10 @@ async function main() {
   if (stats.rejected.length) console.log('拒绝明细:', JSON.stringify(stats.rejected, null, 2));
   if (stats.warnings && stats.warnings.length) console.log('警告明细（未填写链接，疑似同名补充内容）:', JSON.stringify(stats.warnings, null, 2));
   if (stats.unmatchedFeedbacks.length) console.log('未匹配到书目的有效反馈:', JSON.stringify(stats.unmatchedFeedbacks, null, 2));
+  if (stats.mergedDerivChanges.length) {
+    console.log(`衍生跟随飞书更新 ${stats.mergedDerivChanges.length} 本：`);
+    for (const c of stats.mergedDerivChanges) console.log(`  《${c.title}》 ${c.from} → ${c.to}`);
+  }
 }
 
 // 入口判断：两边都取真实路径再比。原来的 import.meta.url === pathToFileURL(argv[1]) 在 Windows 目录联接 / 映射盘 /

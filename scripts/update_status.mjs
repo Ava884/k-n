@@ -24,7 +24,8 @@ const API_FUSE_LIMIT = 3;
 // 整轮时间预算：超过就不再查新的书，把已经查到的写回去（job 上限 15 分钟，留出提交的时间）
 const TIME_BUDGET_MINUTES = 11;
 const ridiStats = { page: 0, api: 0, apiFails: 0, jina: 0, jinaFails: 0 };
-let kakaoKeyDumped = false;   // 卡考封面字段没认出来时，打一行返回里的键名（每轮只打一次）
+let kakaoKeyDumped = 0;   // 已打印过 thumbnail 原始结构的次数（前 3 本无条件打，之后只在认不出时打）
+let kakaoDumpedFull = false;
 const MAX_RETRIES = 3;
 
 // 可调阈值（单位：天）
@@ -299,9 +300,13 @@ export function parseKakao(overviewJsonText) {
   // 多个可用地址时优先大图（路径里带 original / large 的），否则取最后一个（缩略图列表通常从小到大排）
   const big = coverUrls.find(u => /original|large/i.test(u));
   const coverUrl = big || coverUrls[coverUrls.length - 1] || '';
-  if (!coverUrl && !kakaoKeyDumped) {
-    kakaoKeyDumped = true;
-    console.log(`  [kakao] 封面字段没认出来，这条返回 content.thumbnail = ${JSON.stringify(c.thumbnail).slice(0, 400)}`);
+  // 调试：前 3 本无条件打印 thumbnail 的原始结构（不管认没认出来），一次定位真实格式；之后只在认不出时打印
+  if ((!coverUrl || kakaoKeyDumped < 3) && kakaoKeyDumped < 3) {
+    kakaoKeyDumped++;
+    console.log(`  [kakao] thumbnail 原始结构 #${kakaoKeyDumped}：${JSON.stringify(c.thumbnail).slice(0, 500)} → 提取结果：${coverUrl || '(空)'}`);
+  } else if (!coverUrl && !kakaoDumpedFull) {
+    kakaoDumpedFull = true;
+    console.log(`  [kakao] 封面字段没认出来，thumbnail = ${JSON.stringify(c.thumbnail).slice(0, 500)}`);
   }
 
   return {
