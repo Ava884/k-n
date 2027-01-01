@@ -1487,54 +1487,6 @@
     "cover_url": "https://img.ridicdn.net/cover/425614647/large"
   },
   {
-    "id": "b125",
-    "title_ko": "가문을 살릴 막내 수사가 되었다",
-    "title_zh": "成为拯救家族的老幺搜查官",
-    "platforms": [
-      "RidiBooks",
-      "NaverSeries",
-      "KakaoPage"
-    ],
-    "status": "完结",
-    "derivatives": [],
-    "url": "https://ridibooks.com/books/425683410",
-    "verified": "已核实",
-    "updated_at": "2026-12-28",
-    "urls": [
-      "https://ridibooks.com/books/425683410",
-      "https://series.naver.com/novel/detail.series?productNo=13122836",
-      "https://page.kakao.com/content/70604455"
-    ],
-    "disputed": false,
-    "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/425683410/large"
-  },
-  {
-    "id": "b126",
-    "title_ko": "현대로 떨어진 신의 아들",
-    "title_zh": "坠入现代的神之子",
-    "platforms": [
-      "RidiBooks",
-      "NaverSeries",
-      "KakaoPage"
-    ],
-    "status": "完结",
-    "derivatives": [
-      "韩版电子书"
-    ],
-    "url": "https://ridibooks.com/books/1250098538",
-    "verified": "已核实",
-    "updated_at": "2026-12-28",
-    "urls": [
-      "https://ridibooks.com/books/1250098538",
-      "https://series.naver.com/novel/detail.series?productNo=11723068",
-      "https://page.kakao.com/content/65273484"
-    ],
-    "disputed": false,
-    "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/1250098538/large"
-  },
-  {
     "id": "b128",
     "title_ko": "절대 실패하지 않는 아이돌의 기술",
     "title_zh": "绝不会失败的偶像技巧",
@@ -1675,29 +1627,6 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/2057290382/large"
-  },
-  {
-    "id": "b135",
-    "title_ko": "버림받은 딸이 천재였다",
-    "title_zh": "被遗弃的女儿是个天才",
-    "platforms": [
-      "RidiBooks",
-      "NaverSeries",
-      "KakaoPage"
-    ],
-    "status": "完结",
-    "derivatives": [],
-    "url": "https://ridibooks.com/books/425717033",
-    "verified": "已核实",
-    "updated_at": "2026-12-29",
-    "urls": [
-      "https://ridibooks.com/books/425717033",
-      "https://series.naver.com/novel/detail.series?productNo=14467149",
-      "https://page.kakao.com/content/71277766"
-    ],
-    "disputed": false,
-    "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/425717033/large"
   },
   {
     "id": "b136",
