@@ -784,6 +784,46 @@
     "cover_url": "https://img.ridicdn.net/cover/6223000001/large"
   },
   {
+    "id": "b027",
+    "title_ko": "심장을 꿰뚫은 독니",
+    "title_zh": "贯穿心脏的毒牙",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2008032340",
+    "urls": [
+      "https://ridibooks.com/books/2008032340"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/2008032340/large"
+  },
+  {
+    "id": "b028",
+    "title_ko": "착한 일을 하면 복을 받음¿",
+    "title_zh": "做好事就有回报¿",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5561000001",
+    "urls": [
+      "https://ridibooks.com/books/5561000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/5561000001/large"
+  },
+  {
     "id": "b030",
     "title_ko": "서브 남주가 파업하면 생기는 일",
     "title_zh": "副男主罢工后会发生什么",
@@ -826,7 +866,7 @@
   {
     "id": "b034",
     "title_ko": "저승의 왕위를 계승했다",
-    "title_zh": "继承了阴间的王位",
+    "title_zh": "继承了冥界的王位",
     "title_zh_aliases": [],
     "platforms": [
       "RidiBooks"
@@ -842,6 +882,26 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/2378044065/large"
+  },
+  {
+    "id": "b035",
+    "title_ko": "마법소녀였는데, 퇴마합니다!",
+    "title_zh": "曾是魔法少女，现在改行退魔了！",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2378062014",
+    "urls": [
+      "https://ridibooks.com/books/2378062014"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/2378062014/large"
   },
   {
     "id": "b040",
@@ -906,6 +966,26 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/3885043768/large"
+  },
+  {
+    "id": "b043",
+    "title_ko": "왕좌를 베는 검이 되겠습니다",
+    "title_zh": "我愿成为斩断王座的剑",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2877019547",
+    "urls": [
+      "https://ridibooks.com/books/2877019547"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/2877019547/large"
   },
   {
     "id": "b044",
@@ -1011,6 +1091,26 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/3403005388/large"
+  },
+  {
+    "id": "b053",
+    "title_ko": "산적왕이 되고 싶다곤 안 했다",
+    "title_zh": "我可没说想当山贼王",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/5677000001",
+    "urls": [
+      "https://ridibooks.com/books/5677000001"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/5677000001/large"
   },
   {
     "id": "b054",
@@ -1193,6 +1293,26 @@
     "cover_url": "https://img.ridicdn.net/cover/2378059085/large"
   },
   {
+    "id": "b085",
+    "title_ko": "천재라뇨, 자동사냥인데요",
+    "title_zh": "天才？我只是自动狩猎",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "连载",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2259040576",
+    "urls": [
+      "https://ridibooks.com/books/2259040576"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-27",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/2259040576/large"
+  },
+  {
     "id": "b086",
     "title_ko": "세후 800으로 조선 취업",
     "title_zh": "税后800去朝鲜求职",
@@ -1231,6 +1351,26 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/777140484/large"
+  },
+  {
+    "id": "b093",
+    "title_ko": "해적의 일기",
+    "title_zh": "海盗的日记",
+    "title_zh_aliases": [],
+    "platforms": [
+      "RidiBooks"
+    ],
+    "status": "完结",
+    "derivatives": [],
+    "url": "https://ridibooks.com/books/2351051202",
+    "urls": [
+      "https://ridibooks.com/books/2351051202"
+    ],
+    "verified": "已核实",
+    "updated_at": "2026-12-28",
+    "disputed": false,
+    "feedbacks": [],
+    "cover_url": "https://img.ridicdn.net/cover/2351051202/large"
   },
   {
     "id": "b097",
@@ -1395,29 +1535,6 @@
     "cover_url": "https://img.ridicdn.net/cover/1250098538/large"
   },
   {
-    "id": "b127",
-    "title_ko": "무당진경",
-    "title_zh": "巫堂真经",
-    "platforms": [
-      "RidiBooks",
-      "NaverSeries",
-      "KakaoPage"
-    ],
-    "status": "完结",
-    "derivatives": [],
-    "url": "https://ridibooks.com/books/1377174012",
-    "verified": "已核实",
-    "updated_at": "2026-12-28",
-    "urls": [
-      "https://ridibooks.com/books/1377174012",
-      "https://series.naver.com/novel/detail.series?productNo=15014863",
-      "https://page.kakao.com/content/65553526"
-    ],
-    "disputed": false,
-    "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/1377174012/large"
-  },
-  {
     "id": "b128",
     "title_ko": "절대 실패하지 않는 아이돌의 기술",
     "title_zh": "绝不会失败的偶像技巧",
@@ -1558,31 +1675,6 @@
     "disputed": false,
     "feedbacks": [],
     "cover_url": "https://img.ridicdn.net/cover/2057290382/large"
-  },
-  {
-    "id": "b134",
-    "title_ko": "적룡무제",
-    "title_zh": "赤龙武帝",
-    "platforms": [
-      "RidiBooks",
-      "NaverSeries",
-      "KakaoPage"
-    ],
-    "status": "完结",
-    "derivatives": [
-      "韩版网络漫画"
-    ],
-    "url": "https://ridibooks.com/books/777197383",
-    "verified": "已核实",
-    "updated_at": "2027-01-01",
-    "urls": [
-      "https://ridibooks.com/books/777197383",
-      "https://series.naver.com/novel/detail.series?productNo=14811766",
-      "https://page.kakao.com/content/65088717"
-    ],
-    "disputed": false,
-    "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/777197383/large"
   },
   {
     "id": "b135",
