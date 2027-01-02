@@ -640,7 +640,7 @@
     "updated_at": "2026-12-23",
     "feedbacks": [],
     "last_ep": "2024-04-17",
-    "cover_url": "https://page-images.kakaoentcdn.com/download/resource?kid=LdmF5/hAd4S0gtzf/7TmfKwX4pIszah9xQzuOQk&filename=o1/dims/resize/384"
+    "cover_url": "https://comicthumb-phinf.pstatic.net/20231116_179/pocket_1700118180225htpVE_JPEG/%B9%CE%B0%A8%C7%D1_%B4%EB%B8%AE%B4%D4_%C5%B8%C0%CC%C6%B2.jpg?type=m600x314"
   },
   {
     "id": "s_reczz28oxkIwEgSQ",
@@ -953,7 +953,7 @@
       "KakaoPage",
       "NaverSeries"
     ],
-    "status": "连载",
+    "status": "完结",
     "derivatives": [],
     "url": "https://ridibooks.com/books/3885043768",
     "urls": [
@@ -962,10 +962,10 @@
       "https://series.naver.com/novel/detail.series?productNo=12204798"
     ],
     "verified": "已核实",
-    "updated_at": "2026-12-27",
+    "updated_at": "2027-01-02",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/3885043768/large"
+    "cover_url": "https://comicthumb-phinf.pstatic.net/20250210_221/pocket_1739153766823ykvEN_JPEG/cover.jpg?type=m600x314"
   },
   {
     "id": "b043",
@@ -1050,7 +1050,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/4402003869/large"
+    "cover_url": "https://comicthumb-phinf.pstatic.net/20250526_126/pocket_1748243995531NlJA4_JPEG/%B1%DD%BC%D5%BE%C6%BA%FC-2%BA%CE-%C7%A5%C1%F6.jpg?type=m600x314",
+    "last_ep": "2026-12-31"
   },
   {
     "id": "b048",
@@ -1434,7 +1435,8 @@
     "updated_at": "2026-12-27",
     "disputed": false,
     "feedbacks": [],
-    "cover_url": "https://img.ridicdn.net/cover/102127388/large"
+    "cover_url": "https://comicthumb-phinf.pstatic.net/20260420_105/pocket_17766664978740gzns_JPEG/%B0%F8%C6%F7%B8%A6_%BC%FE%B9%E8%C7%CF%BD%CA%BD%C3%BF%C0_0%28%BF%AC%C0%E7%29.jpg?type=m600x314",
+    "last_ep": "2027-01-02"
   },
   {
     "id": "b123",
